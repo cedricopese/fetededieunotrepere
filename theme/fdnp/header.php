@@ -10,6 +10,7 @@
 	<meta charset="<?php bloginfo( 'charset' ); ?>">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<?php wp_head(); ?>
+	<noscript><style>.page-veil{display:none!important}.chrono{height:auto!important}.chrono__stage{position:relative!important;height:auto!important}.chrono__track{display:block!important;transform:none!important}.chrono__step{position:relative!important;opacity:1!important;margin-bottom:40px}.chrono__progress{display:none!important}</style></noscript>
 </head>
 <body <?php body_class(); ?>>
 <?php wp_body_open(); ?>
@@ -41,6 +42,7 @@
 	<div class="site-menu__inner">
 		<nav class="site-menu__nav" aria-label="Navigation principale">
 			<p class="site-menu__eyebrow">Sommaire du site</p>
+			<span class="site-menu__hrule" aria-hidden="true"></span>
 			<ol class="site-menu__list">
 				<?php foreach ( fdnp_get_nav_items() as $i => $item ) : ?>
 					<li class="site-menu__item">
@@ -55,6 +57,7 @@
 			</ol>
 		</nav>
 		<aside class="site-menu__aside">
+			<span class="site-menu__vrule" aria-hidden="true"></span>
 			<div class="site-menu__mark" aria-hidden="true"><?php fdnp_cross( 'cross cross--menu' ); ?></div>
 			<p class="site-menu__quote">«&nbsp;Courage et en avant&nbsp;!&nbsp;»</p>
 			<p class="site-menu__cite">Mgr Felipe Arizmendi — T.77, 2024</p>

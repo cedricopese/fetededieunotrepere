@@ -457,6 +457,7 @@ function fdnp_icon( $name ) {
 		'github' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M9 19c-4 1.2-4-2-5.5-2.5M15 21v-3.3c0-1 .1-1.4-.5-2 2.5-.3 5.2-1.3 5.2-5.8a4.5 4.5 0 0 0-1.3-3.1 4.2 4.2 0 0 0-.1-3.1s-1-.3-3.4 1.3a11.5 11.5 0 0 0-6 0C6.5 3.4 5.4 3.7 5.4 3.7a4.2 4.2 0 0 0-.1 3.1A4.5 4.5 0 0 0 4 9.9c0 4.5 2.7 5.5 5.2 5.8-.5.5-.5 1-.5 2V21"/></svg>',
 		'whatsapp' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M20 11.7a8 8 0 0 1-11.9 7L4 20l1.3-4A8 8 0 1 1 20 11.7Z"/><path d="M9 8.7c.2-.4.4-.4.7-.4h.4c.2 0 .4 0 .5.4l.6 1.5c.1.2 0 .4-.1.6l-.5.6c-.1.2-.2.3 0 .6.5.8 1.2 1.5 2.1 2 .3.2.4.1.6-.1l.7-.8c.2-.2.4-.2.6-.1l1.5.7c.3.1.4.3.4.5 0 .7-.5 1.6-1.2 1.8-.6.2-1.4.3-4-.9-3-1.5-4.6-4.2-4.6-5.7 0-.9.3-1.6.7-2.1Z"/></svg>',
 		'x'      => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4.5 4.5h4.2l10.8 15h-4.2zM19.2 4.5l-6.1 6.9M10.8 19.5l6.4-7.4"/></svg>',
+		'facebook' => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M14.5 8.5h2.3V5h-2.4c-2.1 0-3.4 1.4-3.4 3.5v1.7H8.5v3H11V20h3.2v-6.8h2.4l.4-3h-2.8V9c0-.4.1-.5.3-.5Z"/></svg>',
 	);
 	return isset( $icons[ $name ] ) ? $icons[ $name ] : '';
 }

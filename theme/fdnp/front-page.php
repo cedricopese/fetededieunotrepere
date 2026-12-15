@@ -17,7 +17,7 @@ $icon_url = get_template_directory_uri() . '/assets/images/icone-deus-abba.jpg';
 		<div class="hero__copy">
 			<p class="kicker" data-reveal>Recueil de lettres &amp; de documents <span>1932—2024</span></p>
 			<h1 class="hero__title display" id="hero-title" data-split="chars">Fêter Dieu<br><em>notre Père,</em><br>semer la joie.</h1>
-			<p class="hero__lead" data-reveal>74 lettres et documents, rassemblés par Michel Corteville, qui retracent la demande d’une fête liturgique en l’honneur de Dieu le Père. Un patrimoine à lire, à étudier et à partager librement.</p>
+			<p class="hero__lead" data-reveal><?php echo fdnp_link_personnages( '74 lettres et documents, rassemblés par Michel Corteville, qui retracent la demande d’une fête liturgique en l’honneur de Dieu le Père. Un patrimoine à lire, à étudier et à partager librement.' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
 			<div class="hero__actions" data-reveal>
 				<a class="btn btn--solid" href="<?php echo esc_url( fdnp_page_url( 'sommaire-des-lettres' ) ); ?>"><span>Explorer le sommaire</span><span class="btn__icon" aria-hidden="true">→</span></a>
 				<a class="btn btn--line" href="<?php echo esc_url( fdnp_page_url( 'a-propos' ) ); ?>"><span>Découvrir le projet</span><span class="btn__icon" aria-hidden="true">↗</span></a>
@@ -33,8 +33,8 @@ $icon_url = get_template_directory_uri() . '/assets/images/icone-deus-abba.jpg';
 
 		<figure class="hero__visual" data-reveal>
 			<div class="hero__block" aria-hidden="true"></div>
-			<div class="hero__frame">
-				<img src="<?php echo esc_url( $icon_url ); ?>" width="400" height="588" alt="Icône de Dieu le Père bénissant, portant la légende « Deus Abba, Omnipotens Pater »." fetchpriority="high" decoding="async">
+			<div class="hero__frame" data-icon-3d>
+				<img class="hero__icon" src="<?php echo esc_url( $icon_url ); ?>" width="400" height="588" alt="Icône de Dieu le Père bénissant, portant la légende « Deus Abba, Omnipotens Pater »." fetchpriority="high" decoding="async">
 			</div>
 			<figcaption class="hero__caption">
 				<span class="hero__ref">T.1a · 1932</span>
@@ -147,9 +147,8 @@ $icon_url = get_template_directory_uri() . '/assets/images/icone-deus-abba.jpg';
 	<div class="shell shell--wide">
 		<div class="mission__grid">
 			<div class="mission__quote" data-reveal>
-				<span class="mission__mark" aria-hidden="true">«</span>
-				<blockquote>Courage et en avant&nbsp;!</blockquote>
-				<p class="mission__cite">Mgr Felipe Arizmendi — échange avec Michel Corteville, 29 novembre 2024</p>
+				<blockquote>«&nbsp;Courage et en<br>avant&nbsp;!&nbsp;»</blockquote>
+				<p class="mission__cite"><?php echo fdnp_link_personnages( 'Mgr Felipe Arizmendi — échange avec Michel Corteville, 29 novembre 2024' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
 			</div>
 			<div class="mission__side" data-reveal>
 				<p class="mission__text">Ce recueil est mis gratuitement à la disposition de tous : croyants, chercheurs, pasteurs, curieux. Que ces lettres soient lues, étudiées et transmises.</p>

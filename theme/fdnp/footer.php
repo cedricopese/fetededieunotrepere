@@ -12,9 +12,10 @@ $fdnp_share_text = rawurlencode( 'Fête de Dieu Notre Père — recueil de lettr
 
 <footer class="site-foot" id="footer">
 	<div class="site-foot__marquee" aria-hidden="true">
-		<div class="site-foot__marquee-track">
-			<span>Fêter notre Père</span><i><?php fdnp_cross( 'cross cross--inline' ); ?></i><span>Semer la joie</span><i><?php fdnp_cross( 'cross cross--inline' ); ?></i><span>74 lettres &amp; documents</span><i><?php fdnp_cross( 'cross cross--inline' ); ?></i>
-			<span>Fêter notre Père</span><i><?php fdnp_cross( 'cross cross--inline' ); ?></i><span>Semer la joie</span><i><?php fdnp_cross( 'cross cross--inline' ); ?></i><span>74 lettres &amp; documents</span><i><?php fdnp_cross( 'cross cross--inline' ); ?></i>
+		<div class="site-foot__marquee-track" data-marquee>
+			<div class="site-foot__marquee-group" data-marquee-group>
+				<span>Fêter notre Père</span><i><?php fdnp_cross( 'cross cross--inline' ); ?></i><span>Semer la joie</span><i><?php fdnp_cross( 'cross cross--inline' ); ?></i><span>74 lettres &amp; documents</span><i><?php fdnp_cross( 'cross cross--inline' ); ?></i>
+			</div>
 		</div>
 	</div>
 
@@ -24,7 +25,7 @@ $fdnp_share_text = rawurlencode( 'Fête de Dieu Notre Père — recueil de lettr
 				<span class="brand__cross"><?php fdnp_cross(); ?></span>
 				<span class="brand__name">Fête de Dieu <em>Notre Père</em></span>
 			</a>
-			<p class="site-foot__statement">Un recueil de lettres et de documents rassemblés par Michel Corteville, mis librement à la disposition de tous pour redécouvrir la demande d’une fête en l’honneur de Dieu le Père.</p>
+			<p class="site-foot__statement"><?php echo fdnp_link_personnages( 'Un recueil de lettres et de documents rassemblés par Michel Corteville, mis librement à la disposition de tous pour redécouvrir la demande d’une fête en l’honneur de Dieu le Père.' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
 			<p class="site-foot__edition">Volume II · <em>Fêter notre Père et semer la joie</em><br>Textes reproduits d’après le recueil. Illustrations issues de l’ouvrage.</p>
 		</div>
 
@@ -45,9 +46,7 @@ $fdnp_share_text = rawurlencode( 'Fête de Dieu Notre Père — recueil de lettr
 			<div class="share-row">
 				<a class="share-btn" href="mailto:?subject=<?php echo esc_attr( $fdnp_share_text ); ?>&amp;body=<?php echo esc_attr( rawurlencode( 'À découvrir : ' ) . $fdnp_share_url ); ?>" aria-label="Partager par e-mail"><?php echo fdnp_icon( 'mail' ); // phpcs:ignore ?><span>E-mail</span></a>
 				<a class="share-btn" href="https://wa.me/?text=<?php echo esc_attr( $fdnp_share_text . '%20' . $fdnp_share_url ); ?>" target="_blank" rel="noopener" aria-label="Partager sur WhatsApp"><?php echo fdnp_icon( 'whatsapp' ); // phpcs:ignore ?><span>WhatsApp</span></a>
-				<a class="share-btn" href="https://twitter.com/intent/tweet?text=<?php echo esc_attr( $fdnp_share_text ); ?>&amp;url=<?php echo esc_attr( $fdnp_share_url ); ?>" target="_blank" rel="noopener" aria-label="Partager sur X"><?php echo fdnp_icon( 'x' ); // phpcs:ignore ?><span>X</span></a>
-				<button class="share-btn js-copy-link" type="button" aria-label="Copier le lien de la page"><?php echo fdnp_icon( 'link' ); // phpcs:ignore ?><span class="js-copy-label">Copier le lien</span></button>
-				<a class="share-btn" href="https://github.com/cedricopese/fetededieunotrepere" target="_blank" rel="noopener"><?php echo fdnp_icon( 'github' ); // phpcs:ignore ?><span>GitHub</span></a>
+				<a class="share-btn" href="https://www.facebook.com/sharer/sharer.php?u=<?php echo esc_attr( $fdnp_share_url ); ?>" target="_blank" rel="noopener" aria-label="Partager sur Facebook"><?php echo fdnp_icon( 'facebook' ); // phpcs:ignore ?><span>Facebook</span></a>
 			</div>
 			<p class="site-foot__social-note">Site documentaire indépendant, sans lien officiel avec le Saint-Siège ou une institution ecclésiale.</p>
 		</div>

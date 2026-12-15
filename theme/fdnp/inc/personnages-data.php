@@ -206,6 +206,11 @@ function fdnp_personnages_data() {
 			'refs' => array( 'T.69' ),
 			'bio' => array( 'Dans un article du 2 septembre 2001, Maureen Smiles propose de consacrer une « journée spéciale pour Dieu le Père » (T.69).' ),
 		),
+		array(
+			'name' => 'Michel Corteville', 'slug' => 'michel-corteville', 'role' => 'Éditeur du recueil', 'dates' => 'XXe-XXIe s.', 'group' => 'Le recueil', 'color' => 'forest',
+			'refs' => array( 'T.77' ),
+			'bio' => array( 'Michel Corteville a rassemblé et établi le recueil Fêter notre Père et semer la joie, dont les documents du volume II sont reproduits sur ce site.', 'Il en signe la présentation de chaque pièce et dialogue avec plusieurs auteurs, notamment Mgr Felipe Arizmendi à la fin de novembre 2024 (T.77).' ),
+		),
 	);
 }
 

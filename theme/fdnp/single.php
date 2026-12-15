@@ -102,7 +102,7 @@ while ( have_posts() ) :
 							</div>
 						</div>
 					<?php endif; ?>
-					<p class="letter-side__note">Texte reproduit d’après Michel Corteville, <em>Fêter notre Père et semer la joie</em>, volume II.</p>
+					<p class="letter-side__note"><?php echo fdnp_link_personnages( 'Texte reproduit d’après Michel Corteville, <em>Fêter notre Père et semer la joie</em>, volume II.' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
 				</div>
 			</aside>
 

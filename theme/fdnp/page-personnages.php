@@ -60,7 +60,7 @@ foreach ( array_keys( $groups ) as $gk ) {
 			<div class="persos__group" data-group="<?php echo esc_attr( sanitize_title( $gk ) ); ?>">
 				<header class="persos__group-head" data-reveal>
 					<h2 class="display display--lg"><?php echo esc_html( $gk ); ?></h2>
-					<span><?php echo esc_html( count( $groups[ $gk ] ) ); ?> figures</span>
+					<span><?php echo esc_html( count( $groups[ $gk ] ) ); ?> figure<?php echo count( $groups[ $gk ] ) > 1 ? 's' : ''; ?></span>
 				</header>
 				<div class="persos__grid">
 					<?php foreach ( $groups[ $gk ] as $perso ) : ?>

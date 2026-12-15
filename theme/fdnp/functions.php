@@ -9,9 +9,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'FDNP_VERSION', '1.0.0' );
+define( 'FDNP_VERSION', '1.1.0' );
 
 require_once get_template_directory() . '/inc/setup.php';
+require_once get_template_directory() . '/inc/features.php';
 require_once get_template_directory() . '/inc/template-tags.php';
 require_once get_template_directory() . '/inc/personnages-data.php';
 
@@ -44,10 +45,10 @@ function fdnp_enqueue_assets() {
 	$css_path = get_template_directory() . '/assets/css/main.css';
 	$js_path  = get_template_directory() . '/assets/js/main.js';
 
-	// Typographies : EB Garamond (display, menus, boutons), Poppins (interface), IM Fell DW Pica (lettres).
+	// Typographies : EB Garamond (display, menus, boutons, citations), Poppins (interface et textes des lettres).
 	wp_enqueue_style(
 		'fdnp-fonts',
-		'https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..800&family=IM+Fell+DW+Pica:ital@0;1&family=Poppins:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&display=swap',
+		'https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..800&family=Poppins:ital,wght@0,200;0,300;0,400;0,500;0,600;1,300;1,400&display=swap',
 		array(),
 		null
 	);
@@ -56,25 +57,112 @@ function fdnp_enqueue_assets() {
 	wp_enqueue_style( 'fdnp-splide', get_template_directory_uri() . '/assets/vendor/splide.min.css', array(), '4.1.4' );
 	wp_enqueue_style( 'fdnp-main', get_template_directory_uri() . '/assets/css/main.css', array( 'fdnp-fonts', 'fdnp-rolly', 'fdnp-splide' ), file_exists( $css_path ) ? filemtime( $css_path ) : FDNP_VERSION );
 
-	// GSAP (CDN) + Splide + Rolly (local) + script du thème.
+	// GSAP (CDN) + Three.js sur l’accueil (CDN) + Splide + Rolly (local) + script du thème.
 	wp_enqueue_script( 'fdnp-gsap', 'https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js', array(), '3.12.5', true );
 	wp_enqueue_script( 'fdnp-splide', get_template_directory_uri() . '/assets/vendor/splide.min.js', array(), '4.1.4', true );
+	$deps = array( 'fdnp-gsap', 'fdnp-splide' );
 	if ( is_front_page() ) {
+		wp_enqueue_script( 'fdnp-three', 'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js', array(), '0.149.0', true );
 		wp_enqueue_script( 'fdnp-rolly', get_template_directory_uri() . '/assets/vendor/rolly.min.js', array(), '0.4.0', true );
+		$deps[] = 'fdnp-rolly';
+		$deps[] = 'fdnp-three';
 	}
-	wp_enqueue_script( 'fdnp-main', get_template_directory_uri() . '/assets/js/main.js', array( 'fdnp-gsap', 'fdnp-splide' ), file_exists( $js_path ) ? filemtime( $js_path ) : FDNP_VERSION, true );
+	wp_enqueue_script( 'fdnp-main', get_template_directory_uri() . '/assets/js/main.js', $deps, file_exists( $js_path ) ? filemtime( $js_path ) : FDNP_VERSION, true );
+
+	$palette_defaults = fdnp_default_palette();
+	$palette_active   = fdnp_get_palette();
+	$palette_labels   = array();
+	foreach ( $palette_defaults as $key => $hex ) {
+		$palette_labels[ $key ] = fdnp_palette_label( $key );
+	}
 	wp_localize_script(
 		'fdnp-main',
 		'fdnpData',
 		array(
-			'homeUrl'  => esc_url_raw( home_url( '/' ) ),
-			'isFront'  => is_front_page(),
-			'ajaxUrl'  => esc_url_raw( admin_url( 'admin-ajax.php' ) ),
-			'copyText' => __( 'Lien copié', 'fdnp' ),
+			'homeUrl'         => esc_url_raw( home_url( '/' ) ),
+			'isFront'         => is_front_page(),
+			'ajaxUrl'         => esc_url_raw( admin_url( 'admin-ajax.php' ) ),
+			'canEditPalette'  => current_user_can( 'edit_theme_options' ),
+			'paletteNonce'    => wp_create_nonce( 'fdnp_palette' ),
+			'palette'         => $palette_active,
+			'paletteDefaults' => $palette_defaults,
+			'paletteLabels'   => $palette_labels,
+			'paletteCssUrl'   => esc_url_raw( get_template_directory_uri() . '/assets/css/main.css' ),
 		)
 	);
 }
 add_action( 'wp_enqueue_scripts', 'fdnp_enqueue_assets' );
+
+/**
+ * Enveloppe les citations entre guillemets français dans une balise dédiée
+ * (typographie EB Garamond dans les textes des lettres).
+ *
+ * @param string $html Contenu HTML.
+ * @return string
+ */
+function fdnp_wrap_citations( $html ) {
+	if ( false === strpos( $html, '«' ) && false === strpos( $html, '&laquo;' ) ) {
+		return $html;
+	}
+	$parts = preg_split( '/(<[^>]*>)/u', $html, -1, PREG_SPLIT_DELIM_CAPTURE );
+	if ( false === $parts ) {
+		return $html;
+	}
+	$out   = '';
+	$buf   = '';
+	$depth = 0;
+	foreach ( $parts as $part ) {
+		if ( '' === $part ) {
+			continue;
+		}
+		if ( '<' === $part[0] ) {
+			$out .= $buf;
+			$buf  = '';
+			if ( $depth > 0 && preg_match( '#^</(p|h[1-6]|li|blockquote|figcaption|div)\s*>#i', $part ) ) {
+				$out  .= str_repeat( '</span>', $depth );
+				$depth = 0;
+			}
+			$out .= $part;
+			continue;
+		}
+		$tokens = preg_split( '/(&laquo;|&raquo;|«|»)/u', $part, -1, PREG_SPLIT_DELIM_CAPTURE );
+		if ( false === $tokens ) {
+			$buf .= $part;
+			continue;
+		}
+		foreach ( $tokens as $k => $tok ) {
+			if ( '' === $tok ) {
+				continue;
+			}
+			if ( 1 === ( $k % 2 ) ) {
+				if ( '«' === $tok || '&laquo;' === $tok ) {
+					if ( 0 === $depth ) {
+						$out .= $buf . '<span class="citation">';
+						$buf  = '';
+					}
+					$depth++;
+					$buf .= $tok;
+				} else {
+					$buf .= $tok;
+					if ( $depth > 0 ) {
+						$depth--;
+						if ( 0 === $depth ) {
+							$out .= $buf . '</span>';
+							$buf  = '';
+						}
+					}
+				}
+			} else {
+				$buf .= $tok;
+			}
+		}
+	}
+	$out .= $buf;
+	if ( $depth > 0 ) {
+		$out .= str_repeat( '</span>', $depth );
+	}
+	return $out;
+}
 
 /**
  * Retire les styles inline historiques du contenu des lettres et ajoute des classes éditoriales.
@@ -106,6 +194,32 @@ function fdnp_letter_content_filter( $content ) {
 		},
 		$content
 	);
+
+	// Paragraphes vides (ancre « more ») et première lettre ornée du texte.
+	$dropcap_done = false;
+	$content = preg_replace_callback(
+		'/<p([^>]*)>(.*?)<\/p>/is',
+		function ( $matches ) use ( &$dropcap_done ) {
+			$open  = $matches[1];
+			$inner = $matches[2];
+			$plain = trim( preg_replace( '/\s+/u', ' ', str_replace( array( '&nbsp;', "\xC2\xA0" ), ' ', wp_strip_all_tags( $inner ) ) ) );
+			if ( '' === $plain ) {
+				if ( false === strpos( $open, 'letter-' ) ) {
+					$open .= ' class="letter-more"';
+				}
+				return '<p' . $open . '>' . $inner . '</p>';
+			}
+			if ( ! $dropcap_done && preg_match( '/^\p{L}/u', $plain ) && mb_strlen( $plain ) > 60 && false === strpos( $open, 'letter-kicker' ) && false === strpos( $open, 'letter-intro' ) && false === strpos( $open, 'class=' ) ) {
+				$dropcap_done = true;
+				$open        .= ' class="letter-dropcap"';
+			}
+			return '<p' . $open . '>' . $inner . '</p>';
+		},
+		$content
+	);
+
+	// Les citations entre guillemets passent en EB Garamond.
+	$content = fdnp_wrap_citations( $content );
 
 	// Les images et signatures de bas de page.
 	$content = str_replace( '<figure class="wp-block-image size-large">', '<figure class="wp-block-image size-large letter-figure">', $content );

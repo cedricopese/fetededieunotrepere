@@ -13,13 +13,14 @@ $steps = array(
 	array( 'year' => '1998', 'span' => '1998–2019', 'title' => 'Théologiens et écrivains', 'text' => 'Jean Galot, Michael O’Carroll et Giovanni Giavini (1998), Mgr Joseph Arnaouti (2010), Thomas Petrisko (2012), Xavier Picaza et Janvier Likouai Medja (2019) prolongent le débat dans des essais, des articles et des interventions.' ),
 	array( 'year' => '2024', 'span' => '2001–2024', 'title' => 'Nouvelles publications, nouveaux échanges', 'text' => 'La réflexion se poursuit avec Maureen Smiles (2001) et un texte sur la Fête des Pères et ses conséquences (2020). En 2024, Michel Corteville et Mgr Felipe Arizmendi échangent sur l’opportunité d’une fête de Dieu le Père (T.77).' ),
 );
+$steps_count = count( $steps );
 ?>
 <header class="page-head page-head--about">
 	<div class="shell shell--wide">
 		<p class="kicker" data-reveal>À propos</p>
 		<h1 class="display display--hero" data-split="chars">Un dossier ouvert sur la paternité de Dieu.</h1>
 		<div class="page-head__row">
-			<p class="lead" data-reveal>Fête de Dieu Notre Père est un site documentaire consacré aux demandes d’une fête liturgique en l’honneur de Dieu le Père. Il donne librement accès aux 74 lettres et documents rassemblés dans le volume II de <em>Fêter notre Père et semer la joie</em>, recueil établi par Michel Corteville.</p>
+			<p class="lead" data-reveal><?php echo fdnp_link_personnages( 'Fête de Dieu Notre Père est un site documentaire consacré aux demandes d’une fête liturgique en l’honneur de Dieu le Père. Il donne librement accès aux 74 lettres et documents rassemblés dans le volume II de <em>Fêter notre Père et semer la joie</em>, recueil établi par Michel Corteville.' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
 			<dl class="page-head__facts" data-reveal>
 				<div><dt>Documents</dt><dd>74</dd></div>
 				<div><dt>Chapitres</dt><dd>15</dd></div>
@@ -46,28 +47,35 @@ $steps = array(
 	</div>
 </section>
 
-<section class="chrono bg-sand" id="chronologie" data-chrono style="--steps:<?php echo esc_attr( count( $steps ) ); ?>">
+<section class="chrono bg-sand" id="chronologie" data-chrono style="--steps:<?php echo esc_attr( $steps_count ); ?>">
 	<div class="chrono__stage">
 		<div class="chrono__bg" aria-hidden="true"></div>
 		<div class="shell shell--wide chrono__shell">
 			<header class="chrono__head">
 				<p class="kicker">Chronologie</p>
-				<p class="chrono__counter"><span data-chrono-current>01</span><i>/</i><?php echo esc_html( str_pad( (string) count( $steps ), 2, '0', STR_PAD_LEFT ) ); ?></p>
+				<p class="chrono__counter"><span data-chrono-current>01</span><i>/</i><?php echo esc_html( str_pad( (string) $steps_count, 2, '0', STR_PAD_LEFT ) ); ?></p>
 			</header>
 			<div class="chrono__grid">
 				<div class="chrono__year" data-chrono-year aria-hidden="true">1932</div>
 				<div class="chrono__steps">
-					<?php foreach ( $steps as $i => $step ) : ?>
-						<article class="chrono__step<?php echo 0 === $i ? ' is-active' : ''; ?>" data-step="<?php echo esc_attr( $i ); ?>">
-							<p class="chrono__span"><?php echo esc_html( $step['span'] ); ?></p>
-							<h3><?php echo esc_html( $step['title'] ); ?></h3>
-							<p><?php echo esc_html( $step['text'] ); ?></p>
-						</article>
-					<?php endforeach; ?>
+					<div class="chrono__track" data-chrono-track>
+						<?php foreach ( $steps as $i => $step ) : ?>
+							<article class="chrono__step<?php echo 0 === $i ? ' is-active' : ''; ?>" data-step="<?php echo esc_attr( $i ); ?>">
+								<p class="chrono__span"><?php echo esc_html( $step['span'] ); ?></p>
+								<h3 data-chrono-title data-split="chars"><?php echo fdnp_link_personnages( $step['title'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></h3>
+								<p><?php echo fdnp_link_personnages( $step['text'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
+							</article>
+						<?php endforeach; ?>
+					</div>
 				</div>
 			</div>
 			<div class="chrono__progress">
-				<div class="chrono__bar"><i data-chrono-bar></i></div>
+				<div class="chrono__bar" data-chrono-bar-track>
+					<i class="chrono__bar-fill" data-chrono-bar></i>
+					<button type="button" class="chrono__handle" data-chrono-handle role="slider" aria-label="Faire défiler la chronologie" aria-valuemin="1" aria-valuemax="<?php echo esc_attr( $steps_count ); ?>" aria-valuenow="1" aria-valuetext="<?php echo esc_attr( $steps[0]['span'] ); ?>">
+						<span class="chrono__handle-grip" aria-hidden="true"></span>
+					</button>
+				</div>
 				<div class="chrono__marks">
 					<?php foreach ( $steps as $i => $step ) : ?>
 						<button type="button" class="chrono__mark<?php echo 0 === $i ? ' is-active' : ''; ?>" data-mark="<?php echo esc_attr( $i ); ?>" aria-label="Aller à <?php echo esc_attr( $step['span'] ); ?>"><span><?php echo esc_html( $step['year'] ); ?></span><i></i></button>
@@ -110,7 +118,7 @@ $steps = array(
 				<h2 class="display display--xl" data-split="chars">Un site documentaire indépendant.</h2>
 			</div>
 			<div class="apropos-sources__text">
-				<p class="lead" data-reveal>Les textes sont reproduits d’après Michel Corteville, <em>Fêter notre Père et semer la joie</em>, volume II. Les illustrations sont issues de l’ouvrage. Chaque document conserve sa nature et son genre propres : lettre, pétition, rapport, homélie, article ou échange.</p>
+				<p class="lead" data-reveal><?php echo fdnp_link_personnages( 'Les textes sont reproduits d’après Michel Corteville, <em>Fêter notre Père et semer la joie</em>, volume II. Les illustrations sont issues de l’ouvrage. Chaque document conserve sa nature et son genre propres : lettre, pétition, rapport, homélie, article ou échange.' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
 				<div class="notice-box" data-reveal>
 					<p><strong>Un site indépendant.</strong> Fête de Dieu Notre Père n’est pas une publication officielle du Saint-Siège, d’une conférence épiscopale ou d’une congrégation religieuse. Les documents reproduits ne relèvent pas d’un acte du magistère. Pour toute question de foi ou de discipline, il convient de se référer aux sources officielles de l’Église.</p>
 				</div>

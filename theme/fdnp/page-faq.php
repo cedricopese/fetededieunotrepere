@@ -65,7 +65,7 @@ $n = 0;
 									</button>
 								</h3>
 								<div class="acc__panel" id="acc-panel-<?php echo esc_attr( $n ); ?>" role="region" aria-labelledby="acc-trigger-<?php echo esc_attr( $n ); ?>">
-									<div class="acc__content"><p><?php echo wp_kses_post( $item['a'] ); ?></p></div>
+									<div class="acc__content"><p><?php echo wp_kses_post( fdnp_link_personnages( $item['a'] ) ); ?></p></div>
 								</div>
 							</div>
 						<?php endforeach; ?>
