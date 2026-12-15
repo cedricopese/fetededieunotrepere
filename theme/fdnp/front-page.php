@@ -9,6 +9,49 @@ $by_ref   = fdnp_letters_by_ref();
 $parts    = fdnp_get_parts();
 $featured = array( 'T.1a', 'T.36', 'T.63', 'T.77' );
 $icon_url = get_template_directory_uri() . '/assets/images/icone-deus-abba.jpg';
+
+// Roue des figures importantes du recueil (photos réelles ou monogrammes en repli).
+$wheel_slugs = array(
+	'eugenia-ravasio',
+	'marie-du-carmel',
+	'pie-xii',
+	'alexandre-caillot',
+	'emile-guerry',
+	'francois-marie-picaud',
+	'leticia-van-hissenhoven',
+	'felipe-arizmendi',
+	'jean-galot',
+	'raniero-cantalamessa',
+	'thomas-petrisko',
+	'michel-corteville',
+);
+$people_by_slug = array();
+foreach ( fdnp_personnages_data() as $person ) {
+	$people_by_slug[ $person['slug'] ] = $person;
+}
+$wheel_people = array();
+foreach ( $wheel_slugs as $slug ) {
+	if ( ! isset( $people_by_slug[ $slug ] ) ) {
+		continue;
+	}
+	$person = $people_by_slug[ $slug ];
+	$post   = get_page_by_path( $slug, OBJECT, 'personnage' );
+	$photo  = isset( $person['photo'] ) ? $person['photo'] : '';
+	if ( 0 === strpos( $photo, 'theme:' ) ) {
+		$photo = get_template_directory_uri() . '/' . substr( $photo, 6 );
+	}
+	if ( ! $photo && $post && has_post_thumbnail( $post ) ) {
+		$photo = get_the_post_thumbnail_url( $post, 'fdnp-portrait' );
+	}
+	$wheel_people[] = array(
+		'name'     => $person['name'],
+		'role'     => isset( $person['role'] ) ? $person['role'] : '',
+		'color'    => isset( $person['color'] ) ? $person['color'] : 'paper',
+		'photo'    => $photo,
+		'url'      => $post ? get_permalink( $post ) : '',
+		'initials' => fdnp_initials( $person['name'] ),
+	);
+}
 ?>
 
 <section class="hero" aria-labelledby="hero-title">
@@ -39,7 +82,7 @@ $icon_url = get_template_directory_uri() . '/assets/images/icone-deus-abba.jpg';
 			</div>
 			<figcaption class="hero__caption">
 				<span class="hero__ref">T.1a · 1932</span>
-				<span><em>Deus Abba, Omnipotens Pater</em> — icône reproduite dans le recueil.</span>
+				<span><em>Deus Abba, Omnipotens Pater</em></span>
 			</figcaption>
 			<p class="hero__vertical" aria-hidden="true">Lettres · Évêques · Théologiens · Témoins</p>
 		</figure>
@@ -47,22 +90,28 @@ $icon_url = get_template_directory_uri() . '/assets/images/icone-deus-abba.jpg';
 </section>
 
 <section class="manifeste bg-paper" id="manifeste">
-	<div class="shell">
+	<div class="shell shell--wide">
 		<div class="manifeste__grid">
 			<div class="manifeste__aside" data-reveal>
 				<p class="kicker">Le recueil</p>
-				<p class="manifeste__dropcap" aria-hidden="true">D</p>
 				<p class="manifeste__aside-note">Un dossier de lettres, ouvert à tous.</p>
 			</div>
-			<div class="manifeste__body">
-				<h2 class="display display--xl" data-split="chars">Depuis les années 1930, des voix demandent une fête pour le Père.</h2>
-				<div class="manifeste__cols">
-					<p class="lead" data-reveal>Des fidèles, des religieuses, des prêtres, des évêques et des théologiens ont écrit à Rome pour qu’une place propre soit faite à Dieu le Père dans le calendrier liturgique.</p>
-					<div data-reveal>
-						<p>Le recueil rassemble ces voix, leurs arguments, les réponses et les études auxquelles elles ont donné lieu. Chaque document est reproduit avec sa présentation, ses notes et ses illustrations.</p>
-						<p>Un accès libre, sans inscription : de quoi lire, étudier, citer et transmettre.</p>
-					</div>
+			<h2 class="display display--xl manifeste__title" data-split="chars">Depuis les années 1930, des voix demandent une fête pour le Père.</h2>
+			<p class="lead manifeste__lead" data-reveal>Des fidèles, des religieuses, des prêtres, des évêques et des théologiens ont écrit à Rome pour qu’une place propre soit faite à Dieu le Père dans le calendrier liturgique.</p>
+			<div class="manifeste-wheel" data-manifeste-wheel data-reveal data-wheel-items="<?php echo esc_attr( wp_json_encode( $wheel_people ) ); ?>">
+				<div class="manifeste-wheel__stage" data-wheel-stage>
+					<canvas class="manifeste-wheel__canvas" data-wheel-canvas aria-hidden="true"></canvas>
+					<span class="manifeste-wheel__hint" aria-hidden="true">Glisser ou faire défiler</span>
 				</div>
+				<a class="manifeste-wheel__name" data-wheel-link href="#">
+					<span class="manifeste-wheel__role" data-wheel-role></span>
+					<span class="manifeste-wheel__person" data-wheel-name></span>
+					<span class="manifeste-wheel__arrow" aria-hidden="true">→</span>
+				</a>
+			</div>
+			<div class="manifeste__more" data-reveal>
+				<p>Le recueil rassemble ces voix, leurs arguments, les réponses et les études auxquelles elles ont donné lieu. Chaque document est reproduit avec sa présentation, ses notes et ses illustrations.</p>
+				<p>Un accès libre, sans inscription : de quoi lire, étudier, citer et transmettre.</p>
 			</div>
 		</div>
 	</div>
@@ -156,7 +205,6 @@ $icon_url = get_template_directory_uri() . '/assets/images/icone-deus-abba.jpg';
 				<div class="mission__actions">
 					<a class="btn btn--paper" href="<?php echo esc_url( fdnp_page_url( 'a-propos' ) ); ?>"><span>À propos du recueil</span><span class="btn__icon" aria-hidden="true">→</span></a>
 					<a class="btn btn--ghost-light" href="<?php echo esc_url( fdnp_page_url( 'faq' ) ); ?>"><span>Questions fréquentes</span><span class="btn__icon" aria-hidden="true">↗</span></a>
-					<a class="btn btn--ghost-light" href="<?php echo esc_url( fdnp_recueil_pdf_url() ); ?>" download="Fete-de-Dieu-Notre-Pere-Recueil.pdf" target="_blank" rel="noopener"><span>Télécharger le recueil</span><span class="btn__icon" aria-hidden="true">↓</span></a>
 				</div>
 			</div>
 		</div>

@@ -237,7 +237,7 @@ function fdnp_sc_page_groups( $context ) {
 				'label'  => 'Accueil · Rectangle derrière la carte 3D',
 				'fields' => fdnp_sc_triplet(
 					'.hero__block',
-					'.hero__caption, .hero__caption em, .hero__vertical',
+					'.hero__caption, .hero__vertical',
 					'.hero__caption .hero__ref, .hero__vertical',
 					'ink',
 					'saffron',
@@ -248,7 +248,7 @@ function fdnp_sc_page_groups( $context ) {
 				'label'  => 'Accueil · Manifeste',
 				'fields' => fdnp_sc_triplet(
 					'.manifeste',
-					'.manifeste, .manifeste__cols p, .manifeste__aside-note, .manifeste__cols .lead',
+					'.manifeste, .manifeste__title, .manifeste__more p, .manifeste__aside-note, .manifeste__lead, .manifeste__cols p, .manifeste__cols .lead',
 					'.manifeste__dropcap, .manifeste .kicker',
 					'paper',
 					'ink',

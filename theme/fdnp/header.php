@@ -30,7 +30,7 @@
 		</a>
 		<p class="site-head__note">Recueil documentaire <span>·</span> Vol. II</p>
 		<button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-menu">
-			<span class="menu-toggle__label" data-open="Menu" data-close="Fermer">Menu</span>
+			<span class="menu-toggle__label" data-open="Menu" data-close="Fermer"><span class="menu-toggle__label-in">Menu</span></span>
 			<span class="menu-toggle__icon" aria-hidden="true"><i></i><i></i></span>
 		</button>
 	</div>

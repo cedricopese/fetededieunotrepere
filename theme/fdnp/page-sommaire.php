@@ -60,51 +60,80 @@ foreach ( $parts as $part ) {
 			</div>
 		</div>
 
-		<div id="toc-list" class="toc__list">
-			<?php foreach ( $parts as $p_index => $part ) : ?>
-				<section class="toc-part toc-part--<?php echo esc_attr( $part['color'] ); ?>" id="<?php echo esc_attr( 'intro' === $part['type'] ? 'introduction' : 'partie-' . $p_index ); ?>">
-					<header class="toc-part__head" data-reveal>
-						<span class="toc-part__num" aria-hidden="true"><?php echo esc_html( $part['numeral'] ); ?></span>
-						<div class="toc-part__intro">
-							<p class="kicker"><?php echo esc_html( 'intro' === $part['type'] ? 'Ouverture' : $part['label'] ); ?> · <?php echo esc_html( $part['count'] ); ?> textes<?php echo ! empty( $part['chapters'] ) && 'part' === $part['type'] ? ' · ' . count( $part['chapters'] ) . ' chapitres' : ''; ?></p>
-							<h3 class="display display--md"><?php echo esc_html( $part['name'] ); ?></h3>
-							<p><?php echo esc_html( $part['description'] ); ?></p>
-							<a class="text-link text-link--bar" href="<?php echo esc_url( $part['link'] ); ?>">Voir la catégorie</a>
-						</div>
-					</header>
-					<div class="toc-part__chapters">
-						<?php foreach ( $part['chapters'] as $chapter ) : ?>
-							<div class="toc-chapter" data-toc-chapter>
-								<?php if ( $chapter['name'] ) : ?>
-									<header class="toc-chapter__head">
-										<div>
-											<h4 class="toc-chapter__title"><?php echo esc_html( $chapter['name'] ); ?></h4>
-											<?php if ( $chapter['description'] ) : ?><p class="toc-chapter__desc"><?php echo esc_html( $chapter['description'] ); ?></p><?php endif; ?>
-										</div>
-										<a class="text-link text-link--bar toc-chapter__link" href="<?php echo esc_url( get_category_link( $chapter['term'] ) ); ?>">Voir le chapitre</a>
-									</header>
-								<?php endif; ?>
-								<ol class="toc-letters">
-									<?php foreach ( $chapter['letters'] as $letter ) : ?>
-										<li class="letter-row">
-											<a href="<?php echo esc_url( get_permalink( $letter ) ); ?>">
-												<span class="letter-row__ref"><?php echo esc_html( fdnp_ref_label( $letter ) ); ?></span>
-												<span class="letter-row__year"><?php echo esc_html( fdnp_letter_year( $letter ) ); ?></span>
-												<span class="letter-row__title"><?php echo esc_html( get_the_title( $letter ) ); ?></span>
-												<span class="letter-row__arrow" aria-hidden="true">→</span>
-											</a>
-										</li>
-									<?php endforeach; ?>
-								</ol>
+		<div class="toc__layout">
+			<div class="toc__main">
+				<div id="toc-list" class="toc__list">
+					<?php foreach ( $parts as $p_index => $part ) : ?>
+						<?php $part_anchor = 'intro' === $part['type'] ? 'introduction' : 'partie-' . $p_index; ?>
+						<section class="toc-part toc-part--<?php echo esc_attr( $part['color'] ); ?>" id="<?php echo esc_attr( $part_anchor ); ?>">
+							<header class="toc-part__head" data-reveal>
+								<span class="toc-part__num" aria-hidden="true"><?php echo esc_html( $part['numeral'] ); ?></span>
+								<div class="toc-part__intro">
+									<p class="kicker"><?php echo esc_html( 'intro' === $part['type'] ? 'Ouverture' : $part['label'] ); ?> · <?php echo esc_html( $part['count'] ); ?> textes<?php echo ! empty( $part['chapters'] ) && 'part' === $part['type'] ? ' · ' . count( $part['chapters'] ) . ' chapitres' : ''; ?></p>
+									<h3 class="display display--md"><?php echo esc_html( $part['name'] ); ?></h3>
+									<p><?php echo esc_html( $part['description'] ); ?></p>
+									<a class="text-link text-link--bar" href="<?php echo esc_url( $part['link'] ); ?>">Voir la catégorie</a>
+								</div>
+							</header>
+							<div class="toc-part__chapters">
+								<?php foreach ( $part['chapters'] as $c_index => $chapter ) : ?>
+									<div class="toc-chapter" data-toc-chapter id="<?php echo esc_attr( 'chapitre-' . $p_index . '-' . $c_index ); ?>">
+										<?php if ( $chapter['name'] ) : ?>
+											<header class="toc-chapter__head">
+												<div>
+													<h4 class="toc-chapter__title"><?php echo esc_html( $chapter['name'] ); ?></h4>
+													<?php if ( $chapter['description'] ) : ?><p class="toc-chapter__desc"><?php echo esc_html( $chapter['description'] ); ?></p><?php endif; ?>
+												</div>
+												<a class="text-link text-link--bar toc-chapter__link" href="<?php echo esc_url( get_category_link( $chapter['term'] ) ); ?>">Voir le chapitre</a>
+											</header>
+										<?php endif; ?>
+										<ol class="toc-letters">
+											<?php foreach ( $chapter['letters'] as $letter ) : ?>
+												<li class="letter-row">
+													<a href="<?php echo esc_url( get_permalink( $letter ) ); ?>">
+														<span class="letter-row__ref"><?php echo esc_html( fdnp_ref_label( $letter ) ); ?></span>
+														<span class="letter-row__year"><?php echo esc_html( fdnp_letter_year( $letter ) ); ?></span>
+														<span class="letter-row__title"><?php echo esc_html( get_the_title( $letter ) ); ?></span>
+														<span class="letter-row__arrow" aria-hidden="true">→</span>
+													</a>
+												</li>
+											<?php endforeach; ?>
+										</ol>
+									</div>
+								<?php endforeach; ?>
 							</div>
-						<?php endforeach; ?>
+						</section>
+					<?php endforeach; ?>
+				</div>
+				<div class="toc-empty" id="toc-empty" hidden>
+					<p class="display display--sm">Aucun texte ne correspond à cette recherche.</p>
+					<p>Essayez une référence (T.63), un nom, un titre ou une année.</p>
+				</div>
+			</div>
+
+			<aside class="toc__aside" data-reveal>
+				<p class="kicker">Sur cette page</p>
+				<nav class="toc__nav" aria-label="Sommaire de la page">
+					<div class="toc__nav-group">
+						<a class="text-link text-link--bar toc__nav-link" href="#par-annee"><span>00</span>Les lettres, année par année</a>
 					</div>
-				</section>
-			<?php endforeach; ?>
-		</div>
-		<div class="toc-empty" id="toc-empty" hidden>
-			<p class="display display--sm">Aucun texte ne correspond à cette recherche.</p>
-			<p>Essayez une référence (T.63), un nom, un titre ou une année.</p>
+					<?php $toc_i = 0; foreach ( $parts as $p_index => $part ) : $toc_i++; $part_anchor = 'intro' === $part['type'] ? 'introduction' : 'partie-' . $p_index; ?>
+						<div class="toc__nav-group">
+							<a class="text-link text-link--bar toc__nav-link" href="#<?php echo esc_attr( $part_anchor ); ?>"><span><?php echo esc_html( str_pad( (string) $toc_i, 2, '0', STR_PAD_LEFT ) ); ?></span><?php echo esc_html( 'intro' === $part['type'] ? 'Introduction' : $part['short'] ); ?></a>
+							<?php if ( ! empty( $part['chapters'] ) && 'part' === $part['type'] ) : ?>
+								<div class="toc__nav-sub">
+									<?php foreach ( $part['chapters'] as $c_index => $chapter ) : ?>
+										<?php if ( $chapter['name'] ) : ?>
+											<a href="#<?php echo esc_attr( 'chapitre-' . $p_index . '-' . $c_index ); ?>" data-toc-nav-chapter><?php echo esc_html( $chapter['name'] ); ?></a>
+										<?php endif; ?>
+									<?php endforeach; ?>
+								</div>
+							<?php endif; ?>
+						</div>
+					<?php endforeach; ?>
+				</nav>
+				<p class="toc__aside-note">Le filtre ci-contre réduit la liste en direct. Chaque notice ouvre le texte du document, sa présentation, ses notes et ses illustrations.</p>
+			</aside>
 		</div>
 	</div>
 </section>

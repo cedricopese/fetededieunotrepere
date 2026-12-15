@@ -10,7 +10,6 @@ $fdnp_share_text = rawurlencode( 'Fête de Dieu Notre Père — recueil de lettr
 ?>
 <footer class="site-foot" id="footer">
 	<div class="site-foot__marquee" aria-hidden="true">
-		<span class="site-foot__marquee-hand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 11.5V6.2a1.5 1.5 0 0 1 3 0V10"/><path d="M11.5 10V5.2a1.5 1.5 0 0 1 3 0V10"/><path d="M14.5 10V6.7a1.5 1.5 0 0 1 3 0V13.5c0 3.3-2.2 5.5-5.2 5.5h-1.1c-2 0-3.2-.8-4.3-2.5l-2.4-3.8a1.5 1.5 0 0 1 2.4-1.8l2.1 2.1"/></svg></span>
 		<div class="site-foot__marquee-track" data-marquee>
 			<div class="site-foot__marquee-group" data-marquee-group>
 				<span>Fêter notre Père</span><i><?php fdnp_cross( 'cross cross--inline' ); ?></i><span>Semer la joie</span><i><?php fdnp_cross( 'cross cross--inline' ); ?></i><span>74 lettres &amp; documents</span><i><?php fdnp_cross( 'cross cross--inline' ); ?></i>

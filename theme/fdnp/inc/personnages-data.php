@@ -152,7 +152,7 @@ function fdnp_personnages_data() {
 			'bio' => array( 'Prêtre américain, le Père Paul Waldron correspond entre 1937 et 1939 avec Mgr François-Marie Picaud au sujet du message d’une jeune religieuse américaine (T.9), dont l’évêque de Bayeux-Lisieux entretient le cardinal Maglione (T.16).' ),
 		),
 		array(
-			'name' => 'François-Marie Picaud', 'slug' => 'francois-marie-picaud', 'role' => 'Évêque de Bayeux-Lisieux', 'dates' => '1878–1960', 'group' => 'Évêques & responsables', 'color' => 'forest',
+			'name' => 'François-Marie Picaud', 'slug' => 'francois-marie-picaud', 'role' => 'Évêque de Bayeux-Lisieux', 'dates' => '1878-1960', 'group' => 'Évêques & responsables', 'color' => 'forest', 'photo' => 'theme:assets/images/francois-marie-picaud.jpg',
 			'refs' => array( 'T.16', 'T.9', 'T.5' ),
 			'bio' => array( 'Évêque de Bayeux-Lisieux, Mgr François-Marie Picaud transmet à Rome en octobre 1939 les éléments du dossier américain (T.16) et suit avec attention les lettres du Père Waldron et de Dom Marie Cambarou.' ),
 		),
@@ -167,7 +167,7 @@ function fdnp_personnages_data() {
 			'bio' => array( 'Enseignante engagée, liée à la Ligue des femmes pour la paix et la liberté, Hilda Rose Walmesley écrit à Pie XII le 4 juillet 1950 (T.36) pour que la fête du Père soit offerte « en cadeau » à l’humanité.' ),
 		),
 		array(
-			'name' => 'Leticia Van Hissenhoven', 'slug' => 'leticia-van-hissenhoven', 'role' => 'Pionnière de l’éducation en Colombie', 'dates' => 'XXe s.', 'group' => 'Laïcs & témoins', 'color' => 'saffron',
+			'name' => 'Leticia Van Hissenhoven', 'slug' => 'leticia-van-hissenhoven', 'role' => 'Pionnière de l’éducation en Colombie', 'dates' => 'XXe s.', 'group' => 'Laïcs & témoins', 'color' => 'saffron', 'photo' => 'theme:assets/images/leticia-van-hissenhoven.jpg',
 			'refs' => array( 'T.43' ),
 			'bio' => array( 'Pionnière de l’éducation nationale colombienne, Leticia Van Hissenhoven signe avec Elisa Gutierrez la lettre adressée à Pie XII le 7 mai 1956 (T.43).' ),
 		),

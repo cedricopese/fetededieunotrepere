@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'FDNP_VERSION', '1.3.0' );
+define( 'FDNP_VERSION', '1.4.0' );
 
 require_once get_template_directory() . '/inc/setup.php';
 require_once get_template_directory() . '/inc/features.php';
@@ -72,7 +72,7 @@ function fdnp_enqueue_assets() {
 	wp_enqueue_script( 'fdnp-splide', get_template_directory_uri() . '/assets/vendor/splide.min.js', array(), '4.1.4', true );
 	wp_enqueue_script( 'fdnp-rolly', get_template_directory_uri() . '/assets/vendor/rolly.min.js', array(), '0.4.0', true );
 	$deps = array( 'fdnp-gsap', 'fdnp-splide', 'fdnp-rolly' );
-	if ( is_front_page() ) {
+	if ( is_front_page() || is_search() ) {
 		wp_enqueue_script( 'fdnp-three', 'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js', array(), '0.149.0', true );
 		$deps[] = 'fdnp-three';
 	}
@@ -116,6 +116,18 @@ function fdnp_enqueue_assets() {
 	wp_localize_script( 'fdnp-main', 'fdnpData', $fdnp_data );
 }
 add_action( 'wp_enqueue_scripts', 'fdnp_enqueue_assets' );
+
+/**
+ * Recherche : les résultats portent toujours sur les lettres (articles).
+ *
+ * @param WP_Query $query Requête.
+ */
+function fdnp_search_query_letters( $query ) {
+	if ( ! is_admin() && $query->is_main_query() && $query->is_search() ) {
+		$query->set( 'post_type', 'post' );
+	}
+}
+add_action( 'pre_get_posts', 'fdnp_search_query_letters' );
 
 /**
  * Enveloppe les citations entre guillemets français dans une balise dédiée
