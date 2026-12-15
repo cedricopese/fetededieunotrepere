@@ -310,9 +310,15 @@ function fdnp_get_nav_items() {
 				if ( (int) $item->menu_item_parent !== 0 ) {
 					continue;
 				}
+				$url = $item->url;
+				// Nettoie les anciennes URL de menu qui contiennent encore /index.php/.
+				if ( false !== strpos( $url, '/index.php/' ) ) {
+					$relative = wp_make_link_relative( $url );
+					$url      = home_url( str_replace( '/index.php', '', $relative ) );
+				}
 				$items[] = array(
 					'label' => $item->title,
-					'url'   => $item->url,
+					'url'   => $url,
 					'desc'  => $item->description,
 				);
 			}

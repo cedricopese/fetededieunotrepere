@@ -18,13 +18,14 @@ Le site tourne actuellement sur le thème **FDNP** (`theme/fdnp/`), un thème é
 - **v1.0.0** — Base de données du site après refonte éditoriale et sauvegarde publique (thème Twenty Twenty-Five personnalisé).
 - **v2.0.0** — Premier thème autonome `fetededieunotrepere` (version 1.0.0) et base de données finale avec ce thème activé.
 - **v3.0.0** — Nouveau thème **FDNP** (version 1.0.0) : design haut de gamme, GSAP, Rolly, Splide, catégories Années, 38 fiches Personnages, chronologie scrollytelling, newsletter. Le thème est actif sur le site.
+- **v3.0.1** — FDNP 1.0.1 : liens de menu nettoyés (plus de `/index.php/`), permaliens propres activés sur le site et redirections 301 des anciennes URL `/index.php/...` vers les URL propres.
 
 Les archives ZIP des thèmes et les sauvegardes publiques sont attachées aux releases GitHub :
 https://github.com/cedricopese/fetededieunotrepere/releases
 
 ## Installer le thème FDNP
 
-1. Télécharger `fdnp-theme-1.0.0.zip` depuis la release **v3.0.0**.
+1. Télécharger `fdnp-theme-1.0.1.zip` depuis la release **v3.0.1** (ou `fdnp-theme-1.0.0.zip` depuis la v3.0.0).
 2. Dans WordPress : **Apparence → Thèmes → Ajouter → Téléverser un thème**, puis activer.
 3. À l’activation, FDNP crée ou relie automatiquement :
    - les catégories **Années** et une catégorie par année, puis classe chaque texte du recueil ;
@@ -40,7 +41,7 @@ Le thème fonctionne seul pour l’habillage et les pages dynamiques ; la base `
 2. Importer `database/fetededieunotrepere-database-finale.sql.gz`.
 3. Installer le thème `theme/fdnp/` (release v3.0.0).
 4. Recréer `wp-config.php` et réinitialiser le mot de passe et l’e-mail du compte `admin1802`.
-5. Vérifier les permaliens (le site d’origine utilise `/index.php/...`).
+5. Vérifier les permaliens : le site utilise désormais des URL propres (`/%postname%/`) sans `/index.php/`, avec les règles de réécriture WordPress dans `.htaccess`.
 
 ## Sécurité et données
 
