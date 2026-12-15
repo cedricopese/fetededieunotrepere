@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'FDNP_VERSION', '1.1.1' );
+define( 'FDNP_VERSION', '1.2.0' );
 
 require_once get_template_directory() . '/inc/setup.php';
 require_once get_template_directory() . '/inc/features.php';
@@ -48,7 +48,7 @@ function fdnp_enqueue_assets() {
 	// Typographies : EB Garamond (display, menus, boutons, citations), Poppins (interface et textes des lettres).
 	wp_enqueue_style(
 		'fdnp-fonts',
-		'https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..800&family=Poppins:ital,wght@0,200;0,300;0,400;0,500;0,600;1,300;1,400&display=swap',
+		'https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&family=Poppins:ital,wght@0,200;0,300;0,400;0,500;0,600;1,300;1,400&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Marcellus&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=Inter:wght@300;400;500;600;700&family=Jost:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=Montserrat:wght@300;400;500;600;700&display=swap',
 		array(),
 		null
 	);
@@ -60,11 +60,10 @@ function fdnp_enqueue_assets() {
 	// GSAP (CDN) + Three.js sur l’accueil (CDN) + Splide + Rolly (local) + script du thème.
 	wp_enqueue_script( 'fdnp-gsap', 'https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js', array(), '3.12.5', true );
 	wp_enqueue_script( 'fdnp-splide', get_template_directory_uri() . '/assets/vendor/splide.min.js', array(), '4.1.4', true );
-	$deps = array( 'fdnp-gsap', 'fdnp-splide' );
+	wp_enqueue_script( 'fdnp-rolly', get_template_directory_uri() . '/assets/vendor/rolly.min.js', array(), '0.4.0', true );
+	$deps = array( 'fdnp-gsap', 'fdnp-splide', 'fdnp-rolly' );
 	if ( is_front_page() ) {
 		wp_enqueue_script( 'fdnp-three', 'https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js', array(), '0.149.0', true );
-		wp_enqueue_script( 'fdnp-rolly', get_template_directory_uri() . '/assets/vendor/rolly.min.js', array(), '0.4.0', true );
-		$deps[] = 'fdnp-rolly';
 		$deps[] = 'fdnp-three';
 	}
 	wp_enqueue_script( 'fdnp-main', get_template_directory_uri() . '/assets/js/main.js', $deps, file_exists( $js_path ) ? filemtime( $js_path ) : FDNP_VERSION, true );
@@ -84,10 +83,15 @@ function fdnp_enqueue_assets() {
 			'ajaxUrl'         => esc_url_raw( admin_url( 'admin-ajax.php' ) ),
 			'canEditPalette'  => current_user_can( 'edit_theme_options' ),
 			'paletteNonce'    => wp_create_nonce( 'fdnp_palette' ),
-			'palette'         => $palette_active,
-			'paletteDefaults' => $palette_defaults,
-			'paletteLabels'   => $palette_labels,
-			'paletteCssUrl'   => esc_url_raw( get_template_directory_uri() . '/assets/css/main.css' ),
+			'palette'           => $palette_active,
+			'paletteDefaults'   => $palette_defaults,
+			'paletteLabels'     => $palette_labels,
+			'palettePresets'    => fdnp_get_palette_presets(),
+			'typography'        => fdnp_get_typography(),
+			'typographyDefaults'=> fdnp_default_typography(),
+			'typographyLabels'  => fdnp_typography_labels(),
+			'fontOptions'       => fdnp_font_options(),
+			'recueilPdfUrl'     => esc_url_raw( fdnp_recueil_pdf_url() ),
 		)
 	);
 }

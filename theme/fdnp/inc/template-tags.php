@@ -440,7 +440,7 @@ function fdnp_personnage_card( $perso, $class = '' ) {
  */
 function fdnp_cross( $class = 'cross' ) {
 	?>
-	<svg class="<?php echo esc_attr( $class ); ?>" viewBox="0 0 40 56" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path d="M20 2v52M4 18h32" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg>
+	<svg class="<?php echo esc_attr( $class ); ?>" viewBox="0 0 40 56" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><path class="cross__v" d="M20 2v52" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/><path class="cross__h" d="M4 18h32" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></svg>
 	<?php
 }
 

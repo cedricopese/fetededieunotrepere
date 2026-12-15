@@ -288,17 +288,159 @@ function fdnp_palette_css( $palette ) {
 	return ':root{' . implode( ';', $rules ) . ';}';
 }
 
+/* ==========================================================================
+   Typographie éditable par élément
+   ========================================================================== */
+
 /**
- * Injecte les variables de palette dans le head public.
+ * Polices disponibles dans l’éditeur DEV (chargées par Google Fonts).
+ *
+ * @return array
+ */
+function fdnp_font_options() {
+	return array(
+		'EB Garamond'        => array( 'label' => 'EB Garamond', 'stack' => '"EB Garamond", Georgia, "Times New Roman", serif' ),
+		'Cormorant Garamond' => array( 'label' => 'Cormorant Garamond', 'stack' => '"Cormorant Garamond", Georgia, "Times New Roman", serif' ),
+		'Playfair Display'   => array( 'label' => 'Playfair Display', 'stack' => '"Playfair Display", Georgia, "Times New Roman", serif' ),
+		'Libre Baskerville'  => array( 'label' => 'Libre Baskerville', 'stack' => '"Libre Baskerville", Georgia, "Times New Roman", serif' ),
+		'Lora'               => array( 'label' => 'Lora', 'stack' => '"Lora", Georgia, "Times New Roman", serif' ),
+		'Marcellus'          => array( 'label' => 'Marcellus', 'stack' => '"Marcellus", Georgia, "Times New Roman", serif' ),
+		'Poppins'            => array( 'label' => 'Poppins', 'stack' => '"Poppins", system-ui, -apple-system, "Segoe UI", sans-serif' ),
+		'DM Sans'            => array( 'label' => 'DM Sans', 'stack' => '"DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif' ),
+		'Inter'              => array( 'label' => 'Inter', 'stack' => '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif' ),
+		'Jost'               => array( 'label' => 'Jost', 'stack' => '"Jost", system-ui, -apple-system, "Segoe UI", sans-serif' ),
+		'Montserrat'         => array( 'label' => 'Montserrat', 'stack' => '"Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif' ),
+	);
+}
+
+/**
+ * Typographie d’origine par élément.
+ *
+ * @return array
+ */
+function fdnp_default_typography() {
+	return array(
+		'display' => 'EB Garamond',
+		'body'    => 'Poppins',
+		'letter'  => 'Poppins',
+		'quote'   => 'EB Garamond',
+		'button'  => 'EB Garamond',
+		'menu'    => 'EB Garamond',
+	);
+}
+
+/**
+ * Libellés des groupes typographiques.
+ *
+ * @return array
+ */
+function fdnp_typography_labels() {
+	return array(
+		'display' => 'Titres & display',
+		'body'    => 'Textes & interface',
+		'letter'  => 'Textes des lettres',
+		'quote'   => 'Citations',
+		'button'  => 'Boutons',
+		'menu'    => 'Menu & navigation',
+	);
+}
+
+/**
+ * Nettoie une typographie reçue.
+ *
+ * @param mixed $data Données.
+ * @return array
+ */
+function fdnp_sanitize_typography( $data ) {
+	$options  = fdnp_font_options();
+	$defaults = fdnp_default_typography();
+	$out      = array();
+	if ( ! is_array( $data ) ) {
+		$data = array();
+	}
+	foreach ( $defaults as $key => $default ) {
+		$candidate  = isset( $data[ $key ] ) ? (string) $data[ $key ] : $default;
+		$out[ $key ] = isset( $options[ $candidate ] ) ? $candidate : $default;
+	}
+	return $out;
+}
+
+/**
+ * Typographie active (option enregistrée + repli sur les valeurs d’origine).
+ *
+ * @return array
+ */
+function fdnp_get_typography() {
+	$saved = get_option( 'fdnp_typography', array() );
+	return fdnp_sanitize_typography( is_array( $saved ) ? $saved : array() );
+}
+
+/**
+ * CSS des variables de polices.
+ *
+ * @param array $typography Typographie.
+ * @return string
+ */
+function fdnp_typography_css( $typography ) {
+	$options = fdnp_font_options();
+	$defaults = fdnp_default_typography();
+	$rules   = array();
+	foreach ( $defaults as $key => $default ) {
+		$font = isset( $typography[ $key ] ) && isset( $options[ $typography[ $key ] ] ) ? $typography[ $key ] : $default;
+		$rules[] = '--font-' . $key . ':' . $options[ $font ]['stack'];
+	}
+	return ':root{' . implode( ';', $rules ) . ';}';
+}
+
+/* ==========================================================================
+   Presets de palette
+   ========================================================================== */
+
+/**
+ * Presets de couleurs enregistrés.
+ *
+ * @return array
+ */
+function fdnp_get_palette_presets() {
+	$presets = get_option( 'fdnp_palette_presets', array() );
+	return is_array( $presets ) ? array_values( $presets ) : array();
+}
+
+/**
+ * Nettoie une palette reçue (JSON ou tableau).
+ *
+ * @param mixed $raw Données brutes.
+ * @return array
+ */
+function fdnp_sanitize_palette_input( $raw ) {
+	if ( is_string( $raw ) ) {
+		$raw = json_decode( wp_unslash( $raw ), true );
+	}
+	if ( ! is_array( $raw ) ) {
+		$raw = array();
+	}
+	$defaults = fdnp_default_palette();
+	$palette  = array();
+	foreach ( $defaults as $key => $default ) {
+		$candidate       = isset( $raw[ $key ] ) ? (string) $raw[ $key ] : $default;
+		$palette[ $key ] = fdnp_sanitize_hex( $candidate, $default );
+	}
+	return $palette;
+}
+
+/**
+ * Injecte les variables de palette et de typographie dans le head public.
  */
 function fdnp_print_palette_vars() {
 	$palette = fdnp_get_palette();
-	echo "<style id=\"fdnp-palette-vars\">" . fdnp_palette_css( $palette ) . "</style>\n"; // phpcs:ignore WordPress.Security.EscapeOutput
+	$typo    = fdnp_get_typography();
+	echo "<style id=\"fdnp-palette-vars\">" . fdnp_palette_css( $palette ) . fdnp_typography_css( $typo ) . "</style>\n"; // phpcs:ignore WordPress.Security.EscapeOutput
 }
 add_action( 'wp_head', 'fdnp_print_palette_vars', 100 );
 
 /**
- * Enregistre la palette depuis l’éditeur en direct (AJAX, administrateurs uniquement).
+ * Enregistre la palette, la typographie et les presets depuis l’éditeur en direct
+ * (AJAX, administrateurs uniquement).
  */
 function fdnp_ajax_save_palette() {
 	if ( ! check_ajax_referer( 'fdnp_palette', 'nonce', false ) ) {
@@ -307,37 +449,101 @@ function fdnp_ajax_save_palette() {
 	if ( ! current_user_can( 'edit_theme_options' ) ) {
 		wp_send_json_error( array( 'message' => 'Action non autorisée.' ), 403 );
 	}
-	$defaults = fdnp_default_palette();
+	$defaults      = fdnp_default_palette();
+	$typo_defaults = fdnp_default_typography();
+	$preset_action = isset( $_POST['preset_action'] ) ? sanitize_key( wp_unslash( $_POST['preset_action'] ) ) : '';
 
-	// Réinitialisation : on supprime l’option pour revenir aux réglages usine.
-	if ( ! empty( $_POST['reset'] ) ) {
-		delete_option( 'fdnp_palette' );
+	// Enregistrement d’un preset de couleurs.
+	if ( 'save' === $preset_action ) {
+		$name = isset( $_POST['preset_name'] ) ? sanitize_text_field( wp_unslash( $_POST['preset_name'] ) ) : '';
+		if ( '' === trim( $name ) ) {
+			wp_send_json_error( array( 'message' => 'Donnez un nom au preset.' ), 400 );
+		}
+		$name    = mb_substr( trim( $name ), 0, 60 );
+		$palette = fdnp_sanitize_palette_input( isset( $_POST['palette'] ) ? $_POST['palette'] : '' );
+		$presets = fdnp_get_palette_presets();
+		$found   = false;
+		foreach ( $presets as $index => $preset ) {
+			if ( isset( $preset['name'] ) && mb_strtolower( $preset['name'] ) === mb_strtolower( $name ) ) {
+				$presets[ $index ]['palette'] = $palette;
+				$presets[ $index ]['updated'] = time();
+				$found = true;
+				break;
+			}
+		}
+		if ( ! $found ) {
+			$presets[] = array(
+				'id'      => 'p_' . substr( md5( $name . '|' . microtime( true ) ), 0, 10 ),
+				'name'    => $name,
+				'palette' => $palette,
+				'updated' => time(),
+			);
+		}
+		if ( count( $presets ) > 40 ) {
+			$presets = array_slice( $presets, -40 );
+		}
+		update_option( 'fdnp_palette_presets', array_values( $presets ), false );
 		wp_send_json_success(
 			array(
-				'palette' => $defaults,
-				'css'     => fdnp_palette_css( $defaults ),
-				'reset'   => true,
-				'message' => 'Palette d’origine restaurée.',
+				'presets' => array_values( $presets ),
+				'message' => 'Preset « ' . $name . ' » enregistré.',
 			)
 		);
 	}
 
-	$raw  = isset( $_POST['palette'] ) ? wp_unslash( $_POST['palette'] ) : '';
-	$data = json_decode( (string) $raw, true );
-	if ( ! is_array( $data ) ) {
-		$data = array();
+	// Suppression d’un preset.
+	if ( 'delete' === $preset_action ) {
+		$id      = isset( $_POST['preset_id'] ) ? sanitize_text_field( wp_unslash( $_POST['preset_id'] ) ) : '';
+		$presets = array_values(
+			array_filter(
+				fdnp_get_palette_presets(),
+				function ( $preset ) use ( $id ) {
+					return ! isset( $preset['id'] ) || $preset['id'] !== $id;
+				}
+			)
+		);
+		update_option( 'fdnp_palette_presets', $presets, false );
+		wp_send_json_success(
+			array(
+				'presets' => $presets,
+				'message' => 'Preset supprimé.',
+			)
+		);
 	}
-	$palette = array();
-	foreach ( $defaults as $key => $default ) {
-		$candidate       = isset( $data[ $key ] ) ? (string) $data[ $key ] : $default;
-		$palette[ $key ] = fdnp_sanitize_hex( $candidate, $default );
+
+	// Réinitialisation : on supprime les options pour revenir aux réglages usine.
+	if ( ! empty( $_POST['reset'] ) ) {
+		delete_option( 'fdnp_palette' );
+		delete_option( 'fdnp_typography' );
+		wp_send_json_success(
+			array(
+				'palette'    => $defaults,
+				'typography' => $typo_defaults,
+				'presets'    => fdnp_get_palette_presets(),
+				'css'        => fdnp_palette_css( $defaults ) . fdnp_typography_css( $typo_defaults ),
+				'reset'      => true,
+				'message'    => 'Réglages d’origine restaurés.',
+			)
+		);
 	}
+
+	// Enregistrement des réglages (palette + typographie).
+	$palette = fdnp_sanitize_palette_input( isset( $_POST['palette'] ) ? $_POST['palette'] : '' );
 	update_option( 'fdnp_palette', $palette, false );
+	if ( isset( $_POST['typography'] ) ) {
+		$typo_data  = json_decode( wp_unslash( $_POST['typography'] ), true );
+		$typography = fdnp_sanitize_typography( $typo_data );
+		update_option( 'fdnp_typography', $typography, false );
+	} else {
+		$typography = fdnp_get_typography();
+	}
 	wp_send_json_success(
 		array(
-			'palette' => $palette,
-			'css'     => fdnp_palette_css( $palette ),
-			'message' => 'Palette enregistrée.',
+			'palette'    => $palette,
+			'typography' => $typography,
+			'presets'    => fdnp_get_palette_presets(),
+			'css'        => fdnp_palette_css( $palette ) . fdnp_typography_css( $typography ),
+			'message'    => 'Réglages enregistrés.',
 		)
 	);
 }
@@ -563,20 +769,117 @@ add_filter( 'the_content', 'fdnp_link_personnages_content', 20 );
    ========================================================================== */
 
 /**
- * Complète les contenus structurants créés à l’activation (nouvelles fiches Personnages)
- * sans jamais modifier les fiches existantes.
+ * Crée les pages légales si elles n’existent pas (sans jamais écraser une page existante).
+ */
+function fdnp_install_legal_pages() {
+	$email = sanitize_email( get_option( 'admin_email' ) );
+	if ( ! is_email( $email ) ) {
+		$email = '';
+	}
+	$email_html = $email ? '<a href="mailto:' . esc_attr( $email ) . '">' . esc_html( $email ) . '</a>' : 'l’éditeur du site';
+	$privacy_url = home_url( '/politique-de-confidentialite/' );
+	$updated     = date_i18n( 'j F Y' );
+
+	$mentions = '<h2>Éditeur du site</h2>'
+		. '<p>Le site <strong>fetededieunotrepere.fr</strong> est un site documentaire indépendant consacré aux demandes d’une fête liturgique en l’honneur de Dieu le Père. Il est édité à titre non professionnel par le responsable du site, joignable à l’adresse suivante : ' . $email_html . '.</p>'
+		. '<h2>Responsable de la publication</h2>'
+		. '<p>Le responsable de la publication est l’éditeur du site.</p>'
+		. '<h2>Hébergement</h2>'
+		. '<p>Le site est hébergé par OVH SAS (OVHcloud), 2 rue Kellermann, 59100 Roubaix, France.</p>'
+		. '<h2>Propriété intellectuelle</h2>'
+		. '<p>Les textes reproduits proviennent du recueil <em>Fêter notre Père et semer la joie</em>, volume II, établi par Michel Corteville. Les illustrations sont issues de l’ouvrage. Toute reproduction, même partielle, doit mentionner la source et respecter les droits des auteurs et des ayants droit, en particulier pour les illustrations.</p>'
+		. '<p>Le site reproduit ces documents à des fins documentaires, patrimoniales et de recherche, sans but lucratif. Si vous êtes titulaire de droits sur un contenu reproduit et souhaitez une correction ou un retrait, vous pouvez écrire à l’adresse de contact ci-dessus.</p>'
+		. '<h2>Responsabilité</h2>'
+		. '<p>Fête de Dieu Notre Père est un site documentaire indépendant, sans lien officiel avec le Saint-Siège, une conférence épiscopale ou une congrégation religieuse. L’éditeur s’efforce d’assurer l’exactitude des informations diffusées mais ne peut garantir l’absence d’erreurs ou d’omissions. Les liens vers des sites externes ne sauraient engager sa responsabilité.</p>'
+		. '<h2>Données personnelles et cookies</h2>'
+		. '<p>Le traitement des données personnelles et l’usage des cookies sont décrits dans la <a href="' . esc_url( $privacy_url ) . '">politique de confidentialité</a>.</p>'
+		. '<h2>Droit applicable</h2>'
+		. '<p>Les présentes mentions légales sont soumises au droit français. Dernière mise à jour : ' . esc_html( $updated ) . '.</p>';
+
+	$confidentialite = '<h2>Responsable du traitement</h2>'
+		. '<p>Le responsable du traitement des données personnelles collectées sur le site <strong>fetededieunotrepere.fr</strong> est l’éditeur du site, joignable à l’adresse suivante : ' . $email_html . '.</p>'
+		. '<h2>Données collectées</h2>'
+		. '<p>Le site ne collecte que les données strictement nécessaires à son fonctionnement :</p>'
+		. '<ul><li><strong>Lettre d’information</strong> : l’adresse e-mail que vous saisissez volontairement dans le formulaire d’inscription situé en pied de page.</li><li><strong>Journaux de connexion</strong> : les données techniques (adresse IP, date et heure, type de navigateur, pages consultées) générées automatiquement par le serveur de l’hébergeur pour assurer la sécurité et le bon fonctionnement du site.</li></ul>'
+		. '<p>Aucune autre donnée personnelle n’est demandée : la lecture des lettres et documents ne nécessite ni compte ni inscription.</p>'
+		. '<h2>Finalités et bases légales</h2>'
+		. '<ul><li><strong>Envoi des nouvelles du recueil</strong> : votre adresse e-mail est utilisée pour vous informer des nouvelles publications et mises en ligne, avec votre consentement, que vous pouvez retirer à tout moment.</li><li><strong>Sécurité et bon fonctionnement du site</strong> : les journaux techniques sont traités sur la base de l’intérêt légitime de l’éditeur à protéger le site contre les abus et incidents.</li></ul>'
+		. '<h2>Destinataires des données</h2>'
+		. '<p>Les adresses e-mail inscrites à la lettre d’information sont conservées dans la base de données du site et ne sont accessibles qu’à l’éditeur. Elles ne sont ni vendues, ni louées, ni cédées à des tiers. L’hébergeur OVH agit en qualité de sous-traitant technique pour l’hébergement et la sécurité du site.</p>'
+		. '<h2>Durée de conservation</h2>'
+		. '<p>Les adresses e-mail sont conservées jusqu’à votre désinscription ou jusqu’à la suppression de votre adresse sur demande. Les journaux techniques sont conservés pour la durée strictement nécessaire à la sécurité du site.</p>'
+		. '<h2>Vos droits</h2>'
+		. '<p>Conformément au Règlement général sur la protection des données (RGPD) et à la loi française Informatique et Libertés, vous disposez d’un droit d’accès, de rectification, d’effacement, de limitation, d’opposition et de portabilité de vos données. Vous pouvez exercer ces droits en écrivant à l’adresse de contact indiquée ci-dessus. Vous avez également le droit d’introduire une réclamation auprès de la CNIL (www.cnil.fr).</p>'
+		. '<h2>Cookies et traceurs</h2>'
+		. '<p>Le site n’utilise aucun cookie publicitaire, aucun outil de mesure d’audience et aucun traceur de réseaux sociaux. Seuls des cookies techniques strictement nécessaires au fonctionnement de WordPress sont utilisés pour les personnes connectées à l’espace d’administration. Aucun consentement préalable n’est donc requis pour la navigation publique.</p>'
+		. '<h2>Hébergement et transferts</h2>'
+		. '<p>Le site est hébergé par OVH SAS (OVHcloud), 2 rue Kellermann, 59100 Roubaix, France. Les données ne font pas l’objet de transfert en dehors de l’Union européenne.</p>'
+		. '<h2>Modifications</h2>'
+		. '<p>La présente politique peut être mise à jour pour tenir compte de l’évolution du site ou de la réglementation. Dernière mise à jour : ' . esc_html( $updated ) . '.</p>';
+
+	$pages = array(
+		'mentions-legales'             => array(
+			'title'   => 'Mentions légales',
+			'content' => $mentions,
+		),
+		'politique-de-confidentialite' => array(
+			'title'   => 'Politique de confidentialité',
+			'content' => $confidentialite,
+		),
+	);
+	foreach ( $pages as $slug => $page ) {
+		$existing = get_page_by_path( $slug, OBJECT, 'page' );
+		if ( $existing ) {
+			continue;
+		}
+		wp_insert_post(
+			array(
+				'post_type'      => 'page',
+				'post_status'    => 'publish',
+				'post_title'     => $page['title'],
+				'post_name'      => $slug,
+				'post_content'   => wp_slash( $page['content'] ),
+				'comment_status' => 'closed',
+				'ping_status'    => 'closed',
+			)
+		);
+	}
+}
+
+/**
+ * Complète les contenus structurants créés à l’activation (nouvelles fiches Personnages,
+ * pages légales) sans jamais modifier les contenus existants.
  */
 function fdnp_maybe_upgrade_content() {
 	$version = (int) get_option( 'fdnp_content_version', 1 );
-	if ( $version >= 2 ) {
+	if ( $version >= 3 ) {
 		return;
 	}
-	if ( post_type_exists( 'personnage' ) && function_exists( 'fdnp_install_personnages' ) ) {
+	if ( $version < 2 && post_type_exists( 'personnage' ) && function_exists( 'fdnp_install_personnages' ) ) {
 		fdnp_install_personnages();
 	}
-	update_option( 'fdnp_content_version', 2, false );
+	if ( $version < 3 ) {
+		fdnp_install_legal_pages();
+	}
+	update_option( 'fdnp_content_version', 3, false );
 }
 add_action( 'init', 'fdnp_maybe_upgrade_content', 30 );
+
+/**
+ * URL de téléchargement du recueil (PDF).
+ *
+ * @return string
+ */
+function fdnp_recueil_pdf_url() {
+	$url = get_option( 'fdnp_recueil_pdf', '' );
+	if ( ! $url ) {
+		$url = get_theme_mod( 'fdnp_recueil_pdf', '' );
+	}
+	if ( ! $url ) {
+		$url = 'https://fetededieunotrepere.fr/wp-content/uploads/2026/12/Recueil-des-demandes-d-une-fete-de-Notre-divin-Pere-word.pdf';
+	}
+	return apply_filters( 'fdnp_recueil_pdf_url', $url );
+}
 
 /**
  * Masque la barre d’administration WordPress sur mobile côté public :

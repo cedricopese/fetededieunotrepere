@@ -2,52 +2,52 @@
 
 Dépôt du site documentaire **fetededieunotrepere.fr** : recueil de 74 lettres et documents autour de la demande d’une fête liturgique en l’honneur de Dieu le Père.
 
-Le site tourne actuellement sur le thème **FDNP** (`theme/fdnp/`), un thème éditorial haut de gamme : typographies EB Garamond, Poppins et IM Fell DW Pica, grandes mises en page, animations GSAP, scroll Rolly sur la page d’accueil, carrousels Splide, catégories par année, fiches Personnages et chronologie scrollytelling.
+Le site tourne sur le thème **FDNP** (`theme/fdnp/`), thème éditorial haut de gamme : typographies EB Garamond (titres, boutons, citations) et Poppins (interface et textes des lettres), toutes deux personnalisables par élément ; palette de couleurs modifiable en direct ; animations GSAP ; scroll Rolly sur toutes les pages (bureau) ; carrousels Splide ; carte 3D Three.js ; catégories par année ; 39 fiches Personnages liées automatiquement ; chronologie scrollytelling horizontale ; pages légales ; téléchargement du recueil en PDF.
 
 ## Contenu du dépôt
 
 | Dossier | Description |
 | --- | --- |
-| `theme/fdnp/` | **Thème FDNP** (version 1.0.0, thème actif du site) |
+| `theme/fdnp/` | **Thème FDNP** (version 1.2.0, thème actif du site) |
 | `theme/fetededieunotrepere/` | Ancien thème autonome (version 1.0.0), conservé dans le dépôt |
-| `database/` | Dumps SQL assainis (préfixe `mod96_`) : avant et après activation de l’ancien thème |
-| `backup/` | Sauvegardes publiques assainies : base + médias + langues (+ thème pour la version finale) |
+| `database/` | Dumps SQL assainis (préfixe `mod96_`) |
+| `backup/` | Sauvegardes publiques assainies |
 
 ## Versions
 
-- **v1.0.0** — Base de données du site après refonte éditoriale et sauvegarde publique (thème Twenty Twenty-Five personnalisé).
-- **v2.0.0** — Premier thème autonome `fetededieunotrepere` (version 1.0.0) et base de données finale avec ce thème activé.
-- **v3.0.0** — Nouveau thème **FDNP** (version 1.0.0) : design haut de gamme, GSAP, Rolly, Splide, catégories Années, 38 fiches Personnages, chronologie scrollytelling, newsletter. Le thème est actif sur le site.
-- **v3.0.1** — FDNP 1.0.1 : liens de menu nettoyés (plus de `/index.php/`), permaliens propres activés sur le site et redirections 301 des anciennes URL `/index.php/...` vers les URL propres.
+- **v1.0.0** — Base de données du site après refonte éditoriale et sauvegarde publique.
+- **v2.0.0** — Premier thème autonome `fetededieunotrepere` (version 1.0.0).
+- **v3.0.0** — Nouveau thème **FDNP** (version 1.0.0).
+- **v3.0.1** — FDNP 1.0.1 : liens de menu sans `/index.php/`, permaliens propres et redirections 301.
+- **v3.1.0** — FDNP 1.1.0 : mode maintenance, palette en direct, lettres en mise en page magazine, chronologie à poignée, carte 3D, liens Personnages, partage Facebook.
+- **v3.1.1** — FDNP 1.1.1 : carte 3D pleine taille avec cadre blanc, rayons pointillés dans le hero, hologramme atténué, poignée Rolly stabilisée, navigation mobile collée en haut.
+- **v3.2.0** — FDNP 1.2.0 : Rolly sur toutes les pages (avec sticky émulé) et retour fiable sur l’accueil, fermeture animée du menu, loader en croix animée (entrée/sortie) et animation du logo (en-tête et pied de page), bandeau déroulant draggable avec physique réelle et icône main, presets de couleurs, sliders en pourcentage avec saisie directe et hexadécimal, polices configurables par élément, barre de navigation escamotable au scroll, pages légales, téléchargement du recueil en PDF, notes des lettres plus petites et plus grasses, rotation de la carte 3D accentuée.
 
 Les archives ZIP des thèmes et les sauvegardes publiques sont attachées aux releases GitHub :
 https://github.com/cedricopese/fetededieunotrepere/releases
 
 ## Installer le thème FDNP
 
-1. Télécharger `fdnp-theme-1.0.1.zip` depuis la release **v3.0.1** (ou `fdnp-theme-1.0.0.zip` depuis la v3.0.0).
-2. Dans WordPress : **Apparence → Thèmes → Ajouter → Téléverser un thème**, puis activer.
-3. À l’activation, FDNP crée ou relie automatiquement :
+1. Télécharger `fdnp-theme-1.2.0.zip` depuis la release **v3.2.0**.
+2. Dans WordPress : **Apparence → Thèmes → Ajouter → Téléverser un thème**, puis remplacer/activer.
+3. À l’activation ou à la mise à jour, FDNP crée ou relie automatiquement :
    - les catégories **Années** et une catégorie par année, puis classe chaque texte du recueil ;
-   - les **38 fiches Personnages** avec leurs liens vers les lettres ;
-   - les pages **Accueil**, **Sommaire des lettres**, **Personnages**, **À propos** et **FAQ** (gabarits affectés sans écraser le contenu existant) ;
+   - les **39 fiches Personnages** avec leurs liens vers les lettres ;
+   - les pages **Accueil**, **Sommaire des lettres**, **Personnages**, **À propos**, **FAQ**, **Mentions légales** et **Politique de confidentialité** ;
    - le menu **Navigation FDNP** affecté à l’emplacement principal.
 
-Le thème fonctionne seul pour l’habillage et les pages dynamiques ; la base `database/fetededieunotrepere-database-finale.sql.gz` et les médias permettent de retrouver les 74 lettres et leurs illustrations.
-
-## Restaurer le site complet (base v2.0.0 ou antérieure)
+## Restaurer le site complet
 
 1. Installer WordPress (PHP 8.2+, MySQL/MariaDB) avec le préfixe de tables `mod96_`.
 2. Importer `database/fetededieunotrepere-database-finale.sql.gz`.
-3. Installer le thème `theme/fdnp/` (release v3.0.0).
+3. Installer le thème `theme/fdnp/` (release v3.2.0).
 4. Recréer `wp-config.php` et réinitialiser le mot de passe et l’e-mail du compte `admin1802`.
-5. Vérifier les permaliens : le site utilise désormais des URL propres (`/%postname%/`) sans `/index.php/`, avec les règles de réécriture WordPress dans `.htaccess`.
+5. Vérifier les permaliens : URL propres (`/%postname%/`) sans `/index.php/`, avec les règles de réécriture WordPress dans `.htaccess`.
+6. Le mode maintenance est actif par défaut à la première exécution : le désactiver dans **Réglages → FDNP** pour ouvrir le site au public.
 
 ## Sécurité et données
 
-Les fichiers SQL publiés sont **assainis** : mots de passe remplacés par des empreintes aléatoires, e-mails remplacés, jetons de session et mots de passe d’application supprimés, options des extensions de sauvegarde retirées, cron remis à vide. `wp-config.php` n’est jamais publié.
-
-La sauvegarde complète non assainie (archive `.wpress` All-in-One WP Migration contenant la base brute) est conservée localement par le propriétaire du site et n’est pas publiée dans ce dépôt public.
+Les fichiers SQL publiés sont **assainis**. `wp-config.php` n’est jamais publié. La sauvegarde complète non assainie locale est conservée par le propriétaire du site et n’est pas publiée dans ce dépôt public.
 
 ## Site
 

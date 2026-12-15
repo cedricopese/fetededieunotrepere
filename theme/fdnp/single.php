@@ -59,7 +59,6 @@ while ( have_posts() ) :
 	);
 	$related = array_slice( $related, 0, 8 );
 	?>
-	<div class="reading-progress" aria-hidden="true"><i data-reading-bar></i></div>
 	<article class="letter-single">
 		<header class="letter-hero bg-paper">
 			<div class="shell shell--wide">

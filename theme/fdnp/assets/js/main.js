@@ -210,27 +210,118 @@
 	}
 
 	/* --------------------------------------------------------------
-	   Voile de transition : la page n’est jamais visible avant la fin
+	   Logo du site : animation d’entrée (barre verticale puis horizontale)
+	   -------------------------------------------------------------- */
+	function initBrandReveals() {
+		var headBrand = doc.querySelector('.site-head .brand__cross');
+		var footBrand = doc.querySelector('.site-foot .brand__cross');
+		function parts(rootEl) {
+			if (!rootEl) {
+				return { v: [], h: [] };
+			}
+			return {
+				v: rootEl.querySelectorAll('.cross__v'),
+				h: rootEl.querySelectorAll('.cross__h')
+			};
+		}
+		var headParts = parts(headBrand);
+		var footParts = parts(footBrand);
+		if (!hasGSAP || reduceMotion) {
+			return;
+		}
+		function prep(p) {
+			if (p.v.length) {
+				gsap.set(p.v, { scaleY: 0, transformOrigin: '50% 0%' });
+			}
+			if (p.h.length) {
+				gsap.set(p.h, { scaleX: 0, transformOrigin: '0% 50%' });
+			}
+		}
+		function play(p) {
+			if (!p.v.length && !p.h.length) {
+				return;
+			}
+			var tl = gsap.timeline();
+			if (p.v.length) {
+				tl.to(p.v, { scaleY: 1, duration: 0.34, ease: 'power3.out', transformOrigin: '50% 0%', overwrite: 'auto' }, 0);
+			}
+			if (p.h.length) {
+				tl.to(p.h, { scaleX: 1, duration: 0.34, ease: 'power3.out', transformOrigin: '0% 50%', overwrite: 'auto' }, 0.3);
+			}
+		}
+		prep(headParts);
+		prep(footParts);
+		window.fdnpPlayBrandIntro = function () {
+			play(headParts);
+		};
+		if (footBrand && 'IntersectionObserver' in window) {
+			var io = new IntersectionObserver(function (entries) {
+				entries.forEach(function (entry) {
+					if (entry.isIntersecting) {
+						play(footParts);
+						io.disconnect();
+					}
+				});
+			}, { threshold: 0.2 });
+			io.observe(footBrand);
+		} else {
+			play(footParts);
+		}
+	}
+
+	/* --------------------------------------------------------------
+	   Voile de transition : loader en croix, la page n’est jamais
+	   visible avant la fermeture complète
 	   -------------------------------------------------------------- */
 	function initVeil() {
 		var veil = doc.querySelector('.page-veil');
 		if (!veil) {
 			return;
 		}
+		var vBar = veil.querySelector('.page-veil__bar--v');
+		var hBar = veil.querySelector('.page-veil__bar--h');
 		if (!hasGSAP || reduceMotion) {
 			veil.style.display = 'none';
 		} else {
-			// Le CSS couvre déjà l’écran (opacity 1, scaleX 1) : on ouvre le voile.
+			// Le CSS couvre déjà l’écran (opacity 1, scaleX 1).
 			gsap.set(veil, { transformOrigin: 'right center', scaleX: 1, opacity: 1 });
-			gsap.to(veil, {
-				scaleX: 0,
-				duration: 0.52,
-				ease: 'power4.inOut',
-				delay: 0.04,
-				onComplete: function () {
-					gsap.set(veil, { opacity: 0, transformOrigin: 'left center' });
+			if (vBar) {
+				gsap.set(vBar, { scaleY: 0, transformOrigin: 'top center' });
+			}
+			if (hBar) {
+				gsap.set(hBar, { scaleX: 0, transformOrigin: 'left center' });
+			}
+			var revealPage = function () {
+				if (typeof window.fdnpPlayBrandIntro === 'function') {
+					window.fdnpPlayBrandIntro();
 				}
-			});
+				gsap.to(veil, {
+					scaleX: 0,
+					duration: 0.46,
+					ease: 'power4.inOut',
+					onComplete: function () {
+						gsap.set(veil, { opacity: 0, transformOrigin: 'left center' });
+					}
+				});
+			};
+			var tl = gsap.timeline();
+			// Entrée : la barre verticale grandit du haut vers le bas,
+			// puis l’horizontale grandit de gauche à droite.
+			if (vBar) {
+				tl.to(vBar, { scaleY: 1, duration: 0.24, ease: 'power3.out', transformOrigin: 'top center', overwrite: 'auto' }, 0);
+			}
+			if (hBar) {
+				tl.to(hBar, { scaleX: 1, duration: 0.24, ease: 'power3.out', transformOrigin: 'left center', overwrite: 'auto' }, 0.24);
+			}
+			// Sortie : la verticale se réduit du haut vers le bas,
+			// puis l’horizontale se réduit de gauche à droite.
+			if (vBar) {
+				tl.to(vBar, { scaleY: 0, duration: 0.24, ease: 'power3.in', transformOrigin: 'bottom center', overwrite: 'auto' }, 0.54);
+			}
+			if (hBar) {
+				tl.to(hBar, { scaleX: 0, duration: 0.24, ease: 'power3.in', transformOrigin: 'right center', overwrite: 'auto' }, 0.78);
+			}
+			tl.add(revealPage, 1.02);
 		}
 		doc.addEventListener('click', function (e) {
 			var link = e.target.closest ? e.target.closest('a') : null;
@@ -268,6 +359,8 @@
 			e.preventDefault();
 			veilBusy = true;
 			gsap.killTweensOf(veil);
+			if (vBar) { gsap.killTweensOf(vBar); gsap.set(vBar, { scaleY: 0 }); }
+			if (hBar) { gsap.killTweensOf(hBar); gsap.set(hBar, { scaleX: 0 }); }
 			gsap.set(veil, { transformOrigin: 'left center', opacity: 1, scaleX: 0 });
 			gsap.to(veil, {
 				scaleX: 1,
@@ -319,7 +412,7 @@
 	}
 
 	/* --------------------------------------------------------------
-	   Menu plein écran (timeline GSAP)
+	   Menu plein écran (timeline GSAP, ouverture et fermeture animées)
 	   -------------------------------------------------------------- */
 	function initMenu() {
 		var menu = doc.getElementById('site-menu');
@@ -332,7 +425,6 @@
 		var items = slice(menu.querySelectorAll('.site-menu__item'));
 		var aside = slice(menu.querySelectorAll('.site-menu__aside > *:not(.site-menu__vrule)'));
 		var eyebrow = menu.querySelector('.site-menu__eyebrow');
-		var hrule = menu.querySelector('.site-menu__hrule');
 		var vrule = menu.querySelector('.site-menu__vrule');
 		var compact = window.matchMedia('(max-width: 1120px)');
 		var open = false;
@@ -349,6 +441,9 @@
 			doc.body.classList.toggle('menu-open', open);
 			if (head) {
 				head.classList.toggle('is-menu', open);
+				if (open) {
+					head.classList.remove('is-hidden');
+				}
 			}
 			if (label) {
 				label.textContent = open ? (label.dataset.close || 'Fermer') : (label.dataset.open || 'Menu');
@@ -361,7 +456,6 @@
 			}
 			setState(true);
 			if (!hasGSAP || reduceMotion) {
-				if (hrule) { hrule.style.transform = 'scaleX(1)'; }
 				if (vrule) { vrule.style.transform = compact.matches ? 'scaleX(1)' : 'scaleY(1)'; }
 				return;
 			}
@@ -370,8 +464,10 @@
 			}
 			tl = gsap.timeline({ defaults: { ease: 'power3.inOut' } });
 			gsap.set(items, { yPercent: 110, opacity: 0 });
-			gsap.set([eyebrow].concat(aside), { y: 34, opacity: 0 });
-			if (hrule) { gsap.set(hrule, { scaleX: 0, opacity: 1 }); }
+			gsap.set(aside, { y: 34, opacity: 0 });
+			if (eyebrow) {
+				gsap.set(eyebrow, { y: 34, opacity: 0 });
+			}
 			if (vrule) {
 				if (compact.matches) {
 					gsap.set(vrule, { scaleY: 1, scaleX: 0, opacity: 1 });
@@ -381,10 +477,9 @@
 			}
 			tl.fromTo(bg, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 0.52, ease: 'power4.inOut' }, 0)
 				.to(items, { yPercent: 0, opacity: 1, duration: 0.52, ease: 'power4.out', stagger: 0.04 }, 0.14)
-				.to(eyebrow, { y: 0, opacity: 1, duration: 0.45, ease: 'power3.out' }, 0.18)
 				.to(aside, { y: 0, opacity: 1, duration: 0.5, ease: 'power3.out', stagger: 0.045 }, 0.24);
-			if (hrule) {
-				tl.to(hrule, { scaleX: 1, duration: 0.52, ease: 'power4.inOut' }, 0.02);
+			if (eyebrow) {
+				tl.to(eyebrow, { y: 0, opacity: 1, duration: 0.45, ease: 'power3.out' }, 0.18);
 			}
 			if (vrule) {
 				tl.to(vrule, compact.matches ? { scaleX: 1 } : { scaleY: 1 }, 0.04);
@@ -406,7 +501,6 @@
 				toggle.focus({ preventScroll: true });
 			};
 			if (!hasGSAP || reduceMotion) {
-				if (hrule) { hrule.style.transform = 'scaleX(0)'; }
 				if (vrule) { vrule.style.transform = compact.matches ? 'scaleX(0)' : 'scaleY(0)'; }
 				finish();
 				return;
@@ -414,12 +508,15 @@
 			if (tl) {
 				tl.kill();
 			}
-			menu.classList.remove('is-open');
+			// Le menu reste visible pendant toute la durée de l’animation de fermeture.
 			tl = gsap.timeline({ defaults: { ease: 'power3.inOut' }, onComplete: finish });
-			tl.to(aside, { y: 22, opacity: 0, duration: 0.23, stagger: 0.018 }, 0)
-				.to(items, { yPercent: -70, opacity: 0, duration: 0.26, stagger: 0.022 }, 0)
-				.to([hrule, vrule], { opacity: 0, duration: 0.2 }, 0)
-				.to(bg, { clipPath: 'inset(0 0 100% 0)', duration: 0.43, ease: 'power4.inOut' }, 0.11);
+			if (eyebrow) {
+				tl.to(eyebrow, { y: 14, opacity: 0, duration: 0.22 }, 0);
+			}
+			tl.to(aside, { y: 22, opacity: 0, duration: 0.24, stagger: 0.018 }, 0)
+				.to(items, { yPercent: -70, opacity: 0, duration: 0.28, stagger: 0.022 }, 0)
+				.to(vrule, { opacity: 0, duration: 0.2 }, 0)
+				.to(bg, { clipPath: 'inset(0 0 100% 0)', duration: 0.5, ease: 'power4.inOut' }, 0.1);
 		}
 
 		window.fdnpCloseMenu = closeMenu;
@@ -452,6 +549,80 @@
 	}
 
 	/* --------------------------------------------------------------
+	   Sticky émulé pour les pages sous Rolly (lettres, FAQ, À propos…)
+	   -------------------------------------------------------------- */
+	var stickyItems = [];
+	var stickyActive = false;
+
+	function initStickyItems() {
+		if (stickyItems.length) {
+			return;
+		}
+		var defs = [
+			{ sel: '.letter-side__sticky', container: '.letter-layout' },
+			{ sel: '.faq__aside', container: '.faq__layout' },
+			{ sel: '.apropos-content__aside', container: '.apropos-content__grid' },
+			{ sel: '.perso-body__aside', container: '.perso-body__grid' },
+			{ sel: '.chrono__stage', container: '.chrono' }
+		];
+		defs.forEach(function (def) {
+			slice(doc.querySelectorAll(def.sel)).forEach(function (el) {
+				var container = el.closest(def.container) || el.parentElement;
+				if (!container) {
+					return;
+				}
+				var top = 0;
+				try {
+					top = parseFloat(getComputedStyle(el).top) || 0;
+				} catch (err) {}
+				stickyItems.push({ el: el, container: container, top: top });
+			});
+		});
+	}
+
+	function activateStickyEmulation(active) {
+		if (active) {
+			initStickyItems();
+		}
+		stickyActive = active;
+		doc.body.classList.toggle('fdnp-rolly-active', active);
+		if (!active) {
+			stickyItems.forEach(function (item) {
+				item.el.style.transform = '';
+			});
+		} else {
+			updateStickies();
+		}
+	}
+
+	function updateStickies() {
+		if (!stickyActive || !stickyItems.length) {
+			return;
+		}
+		var i;
+		for (i = 0; i < stickyItems.length; i++) {
+			stickyItems[i].el.style.transform = 'none';
+		}
+		var metrics = stickyItems.map(function (item) {
+			return {
+				rect: item.el.getBoundingClientRect(),
+				containerRect: item.container.getBoundingClientRect()
+			};
+		});
+		for (i = 0; i < stickyItems.length; i++) {
+			var item = stickyItems[i];
+			var m = metrics[i];
+			var maxDelta = m.containerRect.bottom - m.rect.height - m.rect.top;
+			var delta = Math.min(Math.max(item.top - m.rect.top, 0), Math.max(0, maxDelta));
+			if (delta > 0.5) {
+				item.el.style.transform = 'translate3d(0,' + delta.toFixed(2) + 'px,0)';
+			} else {
+				item.el.style.transform = '';
+			}
+		}
+	}
+
+	/* --------------------------------------------------------------
 	   Barre de défilement personnalisée (au-dessus de tout) + drag
 	   -------------------------------------------------------------- */
 	function initScrollUI() {
@@ -462,6 +633,7 @@
 		var ticking = false;
 		var thumbHeight = 74;
 		var dragging = false;
+		var lastScroll = null;
 
 		function update(current, max) {
 			current = Math.max(0, current);
@@ -477,7 +649,20 @@
 			}
 			if (head) {
 				head.classList.toggle('is-scrolled', current > 14);
+				if (head.classList.contains('is-menu')) {
+					head.classList.remove('is-hidden');
+				} else {
+					var diff = lastScroll === null ? 0 : current - lastScroll;
+					if (current <= 90) {
+						head.classList.remove('is-hidden');
+					} else if (diff > 1.4) {
+						head.classList.add('is-hidden');
+					} else if (diff < -1.4) {
+						head.classList.remove('is-hidden');
+					}
+				}
 			}
+			lastScroll = current;
 			if (readBar) {
 				var article = doc.querySelector('.letter-single');
 				if (article) {
@@ -487,6 +672,7 @@
 				}
 			}
 			updateChrono();
+			updateStickies();
 		}
 
 		function updateNative() {
@@ -558,10 +744,10 @@
 	}
 
 	/* --------------------------------------------------------------
-	   Rolly (page d’accueil, bureau) — initialisation robuste
+	   Rolly (toutes les pages, bureau) — initialisation robuste
 	   -------------------------------------------------------------- */
 	function initRolly() {
-		if (!isFront || !window.rolly || reduceMotion) {
+		if (!window.rolly || reduceMotion) {
 			return false;
 		}
 		if (!window.matchMedia('(min-width: 1000px)').matches) {
@@ -603,6 +789,7 @@
 				}
 			});
 			rollyInstance.init();
+			activateStickyEmulation(true);
 			// Re-mesure après stabilisation (polices, images, fin du voile).
 			window.setTimeout(function () {
 				if (!rollyInstance) {
@@ -618,14 +805,12 @@
 			return true;
 		} catch (err) {
 			rollyInstance = null;
+			activateStickyEmulation(false);
 			return false;
 		}
 	}
 
 	function initRollyScheduler() {
-		if (!isFront) {
-			return;
-		}
 		var start = function () {
 			if (initRolly()) {
 				window.dispatchEvent(new Event('scroll'));
@@ -652,6 +837,8 @@
 			} else if (rollyInstance) {
 				try { rollyInstance.destroy(); } catch (err) {}
 				rollyInstance = null;
+				activateStickyEmulation(false);
+				window.dispatchEvent(new Event('scroll'));
 			}
 		};
 		if (mq.addEventListener) {
@@ -766,7 +953,8 @@
 			handle: handle,
 			count: steps.length,
 			firstShown: false,
-			dragging: false
+			dragging: false,
+			dragProgress: null
 		};
 
 		// Titres découpés en caractères : masqués jusqu’à l’arrivée de leur carte.
@@ -833,8 +1021,9 @@
 
 		function applyDrag(e) {
 			var p = progressFromEvent(e);
+			chronoState.dragProgress = p;
 			scrollChronoTo(p, false);
-			updateChrono();
+			updateChrono(false, p);
 		}
 
 		handle.addEventListener('pointerdown', function (e) {
@@ -864,6 +1053,13 @@
 			chronoState.dragging = false;
 			handle.classList.remove('is-dragging');
 			barTrack.classList.remove('is-dragging');
+			// Laisse Rolly rattraper sa position lissée avant de relire le scroll réel.
+			window.setTimeout(function () {
+				if (chronoState && !chronoState.dragging) {
+					chronoState.dragProgress = null;
+					updateChrono();
+				}
+			}, 520);
 		}
 		handle.addEventListener('pointerup', endDrag);
 		handle.addEventListener('pointercancel', endDrag);
@@ -905,11 +1101,18 @@
 		});
 	}
 
-	function updateChrono(forceAnimate) {
+	function updateChrono(forceAnimate, forcedProgress) {
 		if (!chronoEl || !chronoState) {
 			return;
 		}
-		var p = chronoProgress();
+		var p;
+		if (typeof chronoState.dragProgress === 'number') {
+			p = clamp(chronoState.dragProgress, 0, 1);
+		} else if (typeof forcedProgress === 'number') {
+			p = clamp(forcedProgress, 0, 1);
+		} else {
+			p = chronoProgress();
+		}
 		var seg = chronoState.count > 1 ? p * (chronoState.count - 1) : 0;
 		var idx = clamp(Math.round(seg), 0, chronoState.count - 1);
 
@@ -1217,7 +1420,7 @@
 	}
 
 	/* --------------------------------------------------------------
-	   Bandeau défilant infini
+	   Bandeau défilant : physique réelle, lancer à la souris/au doigt
 	   -------------------------------------------------------------- */
 	function initMarquee() {
 		var track = doc.querySelector('[data-marquee]');
@@ -1225,19 +1428,31 @@
 		if (!track || !group) {
 			return;
 		}
+		var wrap = track.closest('.site-foot__marquee') || track.parentElement;
 		var originalHTML = group.innerHTML;
 		var resizeTimer = null;
+		var groupWidth = 1;
+		var offset = 0;
+		var cruise = -100; // vitesse de défilement automatique (px/s)
+		var velocity = cruise;
+		var dragging = false;
+		var pointerId = null;
+		var lastX = 0;
+		var lastMoveTime = 0;
+		var dragVelocity = cruise;
+		var lastFrame = window.performance.now();
+
+		function applyTransform() {
+			var wrapped = ((offset % groupWidth) + groupWidth) % groupWidth;
+			track.style.transform = 'translate3d(' + (-wrapped).toFixed(2) + 'px,0,0)';
+		}
 
 		function build() {
-			if (marqueeTween) {
-				marqueeTween.kill();
-				marqueeTween = null;
-			}
-			if (hasGSAP) { gsap.killTweensOf(track); }
-			track.style.transform = '';
 			group.innerHTML = originalHTML;
 			slice(track.querySelectorAll('[data-marquee-group]')).forEach(function (g, i) {
-				if (i > 0) { g.remove(); }
+				if (i > 0) {
+					g.remove();
+				}
 			});
 			var minWidth = Math.max(window.innerWidth || 1440, 1200);
 			var guard = 0;
@@ -1248,27 +1463,96 @@
 			var clone = group.cloneNode(true);
 			clone.setAttribute('aria-hidden', 'true');
 			track.appendChild(clone);
-			if (!hasGSAP || reduceMotion) {
-				return;
-			}
-			var width = group.getBoundingClientRect().width;
-			if (!width) {
-				return;
-			}
-			var duration = width / 100;
-			marqueeTween = gsap.fromTo(track, { xPercent: 0 }, {
-				xPercent: -50,
-				duration: duration,
-				ease: 'none',
-				repeat: -1
-			});
+			groupWidth = Math.max(1, group.getBoundingClientRect().width);
+			applyTransform();
 		}
 
 		build();
+		if (reduceMotion) {
+			return;
+		}
+
 		window.addEventListener('resize', function () {
 			window.clearTimeout(resizeTimer);
 			resizeTimer = window.setTimeout(build, 180);
 		});
+
+		function endDrag(e) {
+			if (!dragging) {
+				return;
+			}
+			dragging = false;
+			wrap.classList.remove('is-dragging');
+			try {
+				if (pointerId !== null && wrap.releasePointerCapture) {
+					wrap.releasePointerCapture(pointerId);
+				}
+			} catch (err) {}
+			pointerId = null;
+			var idle = (window.performance.now() - lastMoveTime) / 1000;
+			var thrown = idle > 0.12 ? 0 : dragVelocity;
+			velocity = clamp(thrown, -3200, 3200);
+			if (Math.abs(velocity) < 45) {
+				velocity = cruise;
+			}
+		}
+
+		wrap.addEventListener('pointerdown', function (e) {
+			if (e.button !== undefined && e.button !== 0) {
+				return;
+			}
+			if (e.pointerType === 'mouse') {
+				e.preventDefault();
+			}
+			dragging = true;
+			pointerId = e.pointerId;
+			lastX = e.clientX;
+			lastMoveTime = window.performance.now();
+			dragVelocity = 0;
+			wrap.classList.add('is-dragging');
+			try {
+				if (wrap.setPointerCapture) {
+					wrap.setPointerCapture(pointerId);
+				}
+			} catch (err) {}
+		});
+		wrap.addEventListener('pointermove', function (e) {
+			if (!dragging || pointerId === null || e.pointerId !== pointerId) {
+				return;
+			}
+			var now = window.performance.now();
+			var dx = e.clientX - lastX;
+			var dt = Math.max(0.001, (now - lastMoveTime) / 1000);
+			offset += dx;
+			var inst = dx / dt;
+			dragVelocity = dragVelocity * 0.55 + inst * 0.45;
+			lastX = e.clientX;
+			lastMoveTime = now;
+			applyTransform();
+		});
+		wrap.addEventListener('pointerup', endDrag);
+		wrap.addEventListener('pointercancel', endDrag);
+
+		function tick(now) {
+			window.requestAnimationFrame(tick);
+			if (doc.hidden) {
+				lastFrame = now;
+				return;
+			}
+			var dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
+			lastFrame = now;
+			if (!dragging) {
+				offset += velocity * dt;
+				// L’élan du lancer s’estompe progressivement et revient au défilement automatique.
+				var rate = Math.abs(velocity - cruise) > 300 ? 1.15 : 1.8;
+				velocity += (cruise - velocity) * Math.min(1, dt * rate);
+				if (Math.abs(velocity) > 600) {
+					velocity *= Math.pow(0.985, dt * 60);
+				}
+				applyTransform();
+			}
+		}
+		window.requestAnimationFrame(tick);
 	}
 
 	/* --------------------------------------------------------------
@@ -1672,9 +1956,9 @@
 			current.scroll += (sy - current.scroll) * Math.min(1, dt * 5);
 			current.hover += (Math.min(1, Math.hypot(target.x, target.y)) - current.hover) * Math.min(1, dt * 5);
 
-			rootGroup.rotation.y = current.x * 0.15 + current.scroll * 0.08;
-			rootGroup.rotation.x = -current.y * 0.1 - current.scroll * 0.025;
-			rootGroup.rotation.z = current.x * -0.018;
+			rootGroup.rotation.y = current.x * 0.25 + current.scroll * 0.13;
+			rootGroup.rotation.x = -current.y * 0.17 - current.scroll * 0.045;
+			rootGroup.rotation.z = current.x * -0.035;
 			rootGroup.position.y = Math.sin(t * 0.7) * 0.018 - current.scroll * 0.1;
 			rootGroup.position.x = current.x * 0.015;
 
@@ -1687,7 +1971,7 @@
 	}
 
 	/* --------------------------------------------------------------
-	   Éditeur de palette en direct (administrateurs)
+	   Éditeur DEV en direct : palette, presets, typographie par élément
 	   -------------------------------------------------------------- */
 	function hexToRgb(hex) {
 		var h = String(hex || '').replace('#', '');
@@ -1748,6 +2032,17 @@
 		return [hue(h + 1 / 3) * 255, hue(h) * 255, hue(h - 1 / 3) * 255];
 	}
 
+	function escapeHtml(str) {
+		var div = doc.createElement('div');
+		div.textContent = str === undefined || str === null ? '' : String(str);
+		return div.innerHTML;
+	}
+
+	function hslToHex(h, s, l) {
+		var rgb = hslToRgb(h, s, l);
+		return rgbToHex(rgb[0], rgb[1], rgb[2]);
+	}
+
 	function clonePalette(p) {
 		var out = {};
 		Object.keys(p || {}).forEach(function (k) { out[k] = p[k]; });
@@ -1760,46 +2055,99 @@
 		}
 		var defaults = clonePalette(data.paletteDefaults);
 		var labels = data.paletteLabels || {};
+		var typoDefaults = clonePalette(data.typographyDefaults || {});
+		var typoLabels = data.typographyLabels || {};
+		var fontOptions = data.fontOptions || {};
 		var state = clonePalette(data.palette);
+		var typo = clonePalette(data.typography || typoDefaults);
+		var presets = Array.isArray(data.palettePresets) ? data.palettePresets.slice() : [];
 		var hsl = {};
 		var busy = false;
+		var presetBusy = false;
+
+		function normalizePalette(palette) {
+			var out = {};
+			Object.keys(defaults).forEach(function (key) {
+				out[key] = palette && typeof palette[key] === 'string' ? palette[key] : defaults[key];
+			});
+			return out;
+		}
 
 		var toggle = doc.createElement('button');
 		toggle.type = 'button';
 		toggle.className = 'fdnp-dev-toggle';
 		toggle.setAttribute('aria-expanded', 'false');
 		toggle.setAttribute('aria-controls', 'fdnp-dev-panel');
-		toggle.innerHTML = '<i aria-hidden="true"></i><span>DEV · Palette</span>';
+		toggle.innerHTML = '<i aria-hidden="true"></i><span>DEV · Réglages</span>';
 
 		var panel = doc.createElement('div');
 		panel.id = 'fdnp-dev-panel';
 		panel.className = 'fdnp-dev-panel';
 		panel.setAttribute('role', 'dialog');
-		panel.setAttribute('aria-label', 'Éditeur de palette');
+		panel.setAttribute('aria-label', 'Éditeur de réglages FDNP');
 		panel.setAttribute('aria-hidden', 'true');
 
 		var rowsHTML = Object.keys(defaults).map(function (key) {
-			var label = labels[key] || key;
+			var label = escapeHtml(labels[key] || key);
 			return '<div class="fdnp-dev-row" data-key="' + key + '">' +
 				'<div class="fdnp-dev-row__top">' +
 					'<span class="fdnp-dev-swatch" data-swatch></span>' +
 					'<span class="fdnp-dev-row__name">' + label + '</span>' +
-					'<span class="fdnp-dev-row__hex" data-hex></span>' +
+					'<input type="text" class="fdnp-dev-hex" data-hexinput maxlength="7" spellcheck="false" autocomplete="off" aria-label="Code hexadécimal pour ' + label + '">' +
 				'</div>' +
 				'<div class="fdnp-dev-row__sliders">' +
-					'<label class="fdnp-dev-slider"><span>Teinte</span><input type="range" data-channel="h" min="0" max="360" step="1"></label>' +
-					'<label class="fdnp-dev-slider"><span>Saturation</span><input type="range" data-channel="s" min="0" max="100" step="1"></label>' +
-					'<label class="fdnp-dev-slider"><span>Lumière</span><input type="range" data-channel="l" min="0" max="100" step="1"></label>' +
+					'<div class="fdnp-dev-slider">' +
+						'<div class="fdnp-dev-slider__head"><span>Teinte</span><label class="fdnp-dev-numwrap"><input type="number" class="fdnp-dev-num" data-num="h" min="0" max="100" step="1" inputmode="numeric" aria-label="Teinte en pourcentage"><i>%</i></label></div>' +
+						'<input type="range" data-channel="h" min="0" max="100" step="1" aria-label="Teinte en pourcentage">' +
+					'</div>' +
+					'<div class="fdnp-dev-slider">' +
+						'<div class="fdnp-dev-slider__head"><span>Saturation</span><label class="fdnp-dev-numwrap"><input type="number" class="fdnp-dev-num" data-num="s" min="0" max="100" step="1" inputmode="numeric" aria-label="Saturation en pourcentage"><i>%</i></label></div>' +
+						'<input type="range" data-channel="s" min="0" max="100" step="1" aria-label="Saturation en pourcentage">' +
+					'</div>' +
+					'<div class="fdnp-dev-slider">' +
+						'<div class="fdnp-dev-slider__head"><span>Lumière</span><label class="fdnp-dev-numwrap"><input type="number" class="fdnp-dev-num" data-num="l" min="0" max="100" step="1" inputmode="numeric" aria-label="Lumière en pourcentage"><i>%</i></label></div>' +
+						'<input type="range" data-channel="l" min="0" max="100" step="1" aria-label="Lumière en pourcentage">' +
+					'</div>' +
 				'</div>' +
+			'</div>';
+		}).join('');
+
+		var fontRowsHTML = Object.keys(typoDefaults).map(function (key) {
+			var opts = Object.keys(fontOptions).map(function (fontName) {
+				return '<option value="' + escapeHtml(fontName) + '">' + escapeHtml((fontOptions[fontName] && fontOptions[fontName].label) || fontName) + '</option>';
+			}).join('');
+			return '<div class="fdnp-dev-font-row">' +
+				'<label for="fdnp-font-' + key + '">' + escapeHtml(typoLabels[key] || key) + '</label>' +
+				'<select id="fdnp-font-' + key + '" class="fdnp-dev-font-select" data-font="' + key + '">' + opts + '</select>' +
 			'</div>';
 		}).join('');
 
 		panel.innerHTML =
 			'<div class="fdnp-dev-panel__head">' +
-				'<p class="fdnp-dev-panel__title">Palette FDNP — réglage en direct</p>' +
+				'<p class="fdnp-dev-panel__title">Réglages FDNP — palette &amp; typographie</p>' +
 				'<button type="button" class="fdnp-dev-close" aria-label="Fermer">×</button>' +
 			'</div>' +
-			'<div class="fdnp-dev-panel__body">' + rowsHTML + '</div>' +
+			'<div class="fdnp-dev-panel__body">' +
+				'<div class="fdnp-dev-section">' +
+					'<p class="fdnp-dev-section__title">Presets de couleurs</p>' +
+					'<p class="fdnp-dev-section__desc">Enregistrez la palette affichée dans les curseurs pour la réappliquer plus tard.</p>' +
+					'<div class="fdnp-dev-preset-form">' +
+						'<input type="text" class="fdnp-dev-preset-name" placeholder="Nom du preset (ex. Automne)" maxlength="60" aria-label="Nom du preset">' +
+						'<button type="button" class="fdnp-dev-btn fdnp-dev-btn--small" data-preset-save>Enregistrer le preset</button>' +
+					'</div>' +
+					'<ul class="fdnp-dev-preset-list" data-preset-list></ul>' +
+				'</div>' +
+				'<div class="fdnp-dev-section">' +
+					'<p class="fdnp-dev-section__title">Couleurs</p>' +
+					'<p class="fdnp-dev-section__desc">Curseurs en pourcentage ou saisie directe du pourcentage / code hexadécimal.</p>' +
+					rowsHTML +
+				'</div>' +
+				'<div class="fdnp-dev-section">' +
+					'<p class="fdnp-dev-section__title">Typographie par élément</p>' +
+					'<p class="fdnp-dev-section__desc">Chaque famille d’éléments peut utiliser sa propre police.</p>' +
+					fontRowsHTML +
+				'</div>' +
+			'</div>' +
 			'<div class="fdnp-dev-panel__foot">' +
 				'<p class="fdnp-dev-status" role="status" aria-live="polite">Réglez les curseurs puis enregistrez.</p>' +
 				'<div class="fdnp-dev-actions">' +
@@ -1814,6 +2162,8 @@
 		var statusEl = panel.querySelector('.fdnp-dev-status');
 		var saveBtn = panel.querySelector('[data-save]');
 		var resetBtn = panel.querySelector('[data-reset]');
+		var presetNameInput = panel.querySelector('.fdnp-dev-preset-name');
+		var presetList = panel.querySelector('[data-preset-list]');
 
 		function setStatus(text, kind) {
 			if (!statusEl) {
@@ -1841,21 +2191,50 @@
 			}
 		}
 
+		function applyTypographyToRoot(typography) {
+			var style = root.style;
+			Object.keys(typography || {}).forEach(function (key) {
+				var opt = fontOptions[typography[key]];
+				if (opt && opt.stack) {
+					style.setProperty('--font-' + key, opt.stack);
+				}
+			});
+		}
+
+		function sliderPct(channel, values) {
+			if (channel === 'h') {
+				return Math.round((values[0] / 360) * 100);
+			}
+			if (channel === 's') {
+				return Math.round(values[1]);
+			}
+			return Math.round(values[2]);
+		}
+
 		function setRowUI(key) {
 			var row = panel.querySelector('.fdnp-dev-row[data-key="' + key + '"]');
 			if (!row) {
 				return;
 			}
 			row.querySelector('[data-swatch]').style.backgroundColor = state[key];
-			row.querySelector('[data-hex]').textContent = state[key].toUpperCase();
-			var values = hsl[key];
+			var hexInput = row.querySelector('[data-hexinput]');
+			if (hexInput && doc.activeElement !== hexInput) {
+				hexInput.value = state[key].toUpperCase();
+			}
 			row.querySelectorAll('input[type="range"]').forEach(function (input) {
 				var ch = input.getAttribute('data-channel');
-				input.value = ch === 'h' ? values[0] : ch === 's' ? values[1] : values[2];
+				input.value = sliderPct(ch, hsl[key]);
+			});
+			row.querySelectorAll('.fdnp-dev-num').forEach(function (input) {
+				var ch = input.getAttribute('data-num');
+				if (doc.activeElement !== input) {
+					input.value = sliderPct(ch, hsl[key]);
+				}
 			});
 		}
 
 		function syncUIFromState() {
+			state = normalizePalette(state);
 			Object.keys(defaults).forEach(function (key) {
 				var rgb = hexToRgb(state[key]);
 				hsl[key] = rgbToHsl(rgb[0], rgb[1], rgb[2]);
@@ -1863,39 +2242,74 @@
 			});
 		}
 
-		function updateFromSliders(key) {
-			var row = panel.querySelector('.fdnp-dev-row[data-key="' + key + '"]');
-			if (!row) {
-				return;
+		function setChannel(key, channel, pct) {
+			pct = clamp(pct, 0, 100);
+			if (channel === 'h') {
+				hsl[key][0] = pct * 3.6;
+			} else if (channel === 's') {
+				hsl[key][1] = pct;
+			} else {
+				hsl[key][2] = pct;
 			}
-			row.querySelectorAll('input[type="range"]').forEach(function (input) {
-				var ch = input.getAttribute('data-channel');
-				var v = parseFloat(input.value) || 0;
-				if (ch === 'h') { hsl[key][0] = v; }
-				if (ch === 's') { hsl[key][1] = v; }
-				if (ch === 'l') { hsl[key][2] = v; }
-			});
-			var rgb = hslToRgb(hsl[key][0], hsl[key][1], hsl[key][2]);
-			state[key] = rgbToHex(rgb[0], rgb[1], rgb[2]);
+			state[key] = hslToHex(hsl[key][0], hsl[key][1], hsl[key][2]);
 			setRowUI(key);
 			applyToRoot(state);
 			setStatus('Modifications non enregistrées.', '');
 		}
 
-		panel.addEventListener('input', function (e) {
-			if (!e.target || e.target.type !== 'range') {
+		function renderFontsUI() {
+			Object.keys(typoDefaults).forEach(function (key) {
+				var select = panel.querySelector('.fdnp-dev-font-select[data-font="' + key + '"]');
+				if (!select) {
+					return;
+				}
+				var value = typo[key] || typoDefaults[key];
+				if (!fontOptions[value]) {
+					value = typoDefaults[key];
+				}
+				select.value = value;
+			});
+		}
+
+		function renderPresets() {
+			if (!presetList) {
 				return;
 			}
-			var row = e.target.closest('.fdnp-dev-row');
-			if (row) {
-				updateFromSliders(row.getAttribute('data-key'));
+			if (!presets.length) {
+				presetList.innerHTML = '<li class="fdnp-dev-empty-presets">Aucun preset enregistré pour le moment.</li>';
+				return;
 			}
-		});
+			presetList.innerHTML = presets.map(function (preset) {
+				var pal = normalizePalette(preset.palette || {});
+				var dots = ['paper', 'ink', 'flame', 'saffron', 'forest'].map(function (k) {
+					return '<i style="background:' + escapeHtml(pal[k]) + '"></i>';
+				}).join('');
+				var id = escapeHtml(preset.id || '');
+				return '<li class="fdnp-dev-preset-item" data-preset-id="' + id + '">' +
+					'<span class="fdnp-dev-preset-item__name"><span class="fdnp-dev-preset-dots">' + dots + '</span><span>' + escapeHtml(preset.name || 'Preset') + '</span></span>' +
+					'<span class="fdnp-dev-preset-item__actions">' +
+						'<button type="button" class="fdnp-dev-mini" data-preset-apply="' + id + '">Appliquer</button>' +
+						'<button type="button" class="fdnp-dev-mini fdnp-dev-mini--danger" data-preset-delete="' + id + '">Supprimer</button>' +
+					'</span>' +
+				'</li>';
+			}).join('');
+		}
 
 		function setBusy(value) {
 			busy = value;
 			saveBtn.disabled = value;
 			resetBtn.disabled = value;
+		}
+
+		function parseAjax(response) {
+			return response.json().catch(function () {
+				throw new Error('Réponse invalide du serveur.');
+			}).then(function (result) {
+				if (!result || !result.success) {
+					throw new Error(result && result.data && result.data.message ? result.data.message : 'Enregistrement impossible.');
+				}
+				return result.data;
+			});
 		}
 
 		function postPalette(reset) {
@@ -1906,6 +2320,7 @@
 				fd.append('reset', '1');
 			} else {
 				fd.append('palette', JSON.stringify(state));
+				fd.append('typography', JSON.stringify(typo));
 			}
 			setBusy(true);
 			setStatus(reset ? 'Réinitialisation…' : 'Enregistrement…', '');
@@ -1913,22 +2328,163 @@
 				method: 'POST',
 				body: fd,
 				credentials: 'same-origin'
-			}).then(function (response) {
-				return response.json().catch(function () {
-					throw new Error('Réponse invalide du serveur.');
-				});
-			}).then(function (result) {
-				if (!result || !result.success) {
-					throw new Error(result && result.data && result.data.message ? result.data.message : 'Enregistrement impossible.');
+			}).then(parseAjax).then(function (result) {
+				if (result.palette) {
+					state = normalizePalette(result.palette);
 				}
-				state = clonePalette(result.data.palette);
+				if (result.typography) {
+					typo = clonePalette(result.typography);
+				}
+				if (Array.isArray(result.presets)) {
+					presets = result.presets;
+				}
 				syncUIFromState();
 				applyToRoot(state);
-				setStatus(result.data.message || 'Palette enregistrée.', 'ok');
+				applyTypographyToRoot(typo);
+				renderFontsUI();
+				renderPresets();
+				setStatus(result.message || 'Réglages enregistrés.', 'ok');
 				setBusy(false);
 			}).catch(function (err) {
 				setStatus((err && err.message) || 'Enregistrement impossible.', 'error');
 				setBusy(false);
+			});
+		}
+
+		function postPreset(action, extra) {
+			if (presetBusy || busy) {
+				return;
+			}
+			presetBusy = true;
+			var fd = new FormData();
+			fd.append('action', 'fdnp_save_palette');
+			fd.append('nonce', data.paletteNonce || '');
+			fd.append('preset_action', action);
+			Object.keys(extra || {}).forEach(function (key) {
+				fd.append(key, extra[key]);
+			});
+			setStatus(action === 'save' ? 'Enregistrement du preset…' : 'Suppression du preset…', '');
+			fetch(data.ajaxUrl, {
+				method: 'POST',
+				body: fd,
+				credentials: 'same-origin'
+			}).then(parseAjax).then(function (result) {
+				if (Array.isArray(result.presets)) {
+					presets = result.presets;
+				}
+				renderPresets();
+				setStatus(result.message || 'Preset mis à jour.', 'ok');
+				presetBusy = false;
+			}).catch(function (err) {
+				setStatus((err && err.message) || 'Action impossible.', 'error');
+				presetBusy = false;
+			});
+		}
+
+		// Curseurs et champs numériques (pourcentages).
+		panel.addEventListener('input', function (e) {
+			var target = e.target;
+			if (!target || target.type !== 'range') {
+				return;
+			}
+			var row = target.closest('.fdnp-dev-row');
+			if (!row) {
+				return;
+			}
+			setChannel(row.getAttribute('data-key'), target.getAttribute('data-channel'), parseFloat(target.value) || 0);
+		});
+		panel.addEventListener('change', function (e) {
+			var target = e.target;
+			if (!target) {
+				return;
+			}
+			if (target.classList.contains('fdnp-dev-num')) {
+				var rowNum = target.closest('.fdnp-dev-row');
+				if (rowNum) {
+					setChannel(rowNum.getAttribute('data-key'), target.getAttribute('data-num'), parseFloat(target.value) || 0);
+				}
+				return;
+			}
+			if (target.classList.contains('fdnp-dev-hex')) {
+				var rowHex = target.closest('.fdnp-dev-row');
+				if (!rowHex) {
+					return;
+				}
+				var key = rowHex.getAttribute('data-key');
+				var raw = String(target.value || '').trim();
+				if (raw.charAt(0) !== '#') {
+					raw = '#' + raw;
+				}
+				if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(raw)) {
+					var hex = raw.toLowerCase();
+					if (hex.length === 4) {
+						hex = '#' + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3];
+					}
+					var rgb = hexToRgb(hex);
+					hsl[key] = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+					state[key] = hex;
+					target.value = hex.toUpperCase();
+					setRowUI(key);
+					applyToRoot(state);
+					setStatus('Modifications non enregistrées.', '');
+				} else {
+					target.value = state[key].toUpperCase();
+					setStatus('Code hexadécimal invalide.', 'error');
+				}
+				return;
+			}
+			if (target.classList.contains('fdnp-dev-font-select')) {
+				var fkey = target.getAttribute('data-font');
+				typo[fkey] = target.value;
+				applyTypographyToRoot(typo);
+				setStatus('Modifications non enregistrées.', '');
+				return;
+			}
+		});
+		panel.addEventListener('keydown', function (e) {
+			if (e.key === 'Enter' && e.target && (e.target.classList.contains('fdnp-dev-num') || e.target.classList.contains('fdnp-dev-hex') || e.target.classList.contains('fdnp-dev-preset-name'))) {
+				e.preventDefault();
+				e.target.blur();
+			}
+		});
+
+		// Presets.
+		panel.querySelector('[data-preset-save]').addEventListener('click', function () {
+			var name = presetNameInput ? presetNameInput.value.trim() : '';
+			if (!name) {
+				setStatus('Donnez un nom au preset.', 'error');
+				if (presetNameInput) {
+					presetNameInput.focus();
+				}
+				return;
+			}
+			postPreset('save', {
+				preset_name: name,
+				palette: JSON.stringify(state)
+			});
+			if (presetNameInput) {
+				presetNameInput.value = '';
+			}
+		});
+		if (presetList) {
+			presetList.addEventListener('click', function (e) {
+				var applyBtn = e.target.closest ? e.target.closest('[data-preset-apply]') : null;
+				if (applyBtn) {
+					var id = applyBtn.getAttribute('data-preset-apply');
+					var found = presets.filter(function (p) { return p.id === id; })[0];
+					if (!found) {
+						return;
+					}
+					state = normalizePalette(found.palette || {});
+					syncUIFromState();
+					applyToRoot(state);
+					postPalette(false);
+					return;
+				}
+				var delBtn = e.target.closest ? e.target.closest('[data-preset-delete]') : null;
+				if (delBtn) {
+					postPreset('delete', { preset_id: delBtn.getAttribute('data-preset-delete') });
+				}
 			});
 		}
 
@@ -1942,13 +2498,12 @@
 				return;
 			}
 			state = clonePalette(defaults);
+			typo = clonePalette(typoDefaults);
 			syncUIFromState();
 			applyToRoot(state);
+			applyTypographyToRoot(typo);
+			renderFontsUI();
 			postPalette(true);
-		});
-
-		panel.querySelector('.fdnp-dev-close').addEventListener('click', function () {
-			setOpen(false);
 		});
 
 		function setOpen(open) {
@@ -1956,6 +2511,9 @@
 			panel.setAttribute('aria-hidden', open ? 'false' : 'true');
 			toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
 		}
+		panel.querySelector('.fdnp-dev-close').addEventListener('click', function () {
+			setOpen(false);
+		});
 		toggle.addEventListener('click', function () {
 			setOpen(!panel.classList.contains('is-open'));
 		});
@@ -1976,6 +2534,8 @@
 		});
 
 		syncUIFromState();
+		renderFontsUI();
+		renderPresets();
 	}
 
 	/* --------------------------------------------------------------
@@ -1984,6 +2544,7 @@
 	function boot() {
 		prepareSplits();
 		initMenu();
+		initBrandReveals();
 		initVeil();
 		initAnchors();
 		initAccordions();

@@ -20,7 +20,7 @@
 <div class="fdnp-scrollbar" aria-hidden="true"><span class="fdnp-scrollbar__thumb"></span></div>
 
 <!-- Voile de transition entre les pages -->
-<div class="page-veil" aria-hidden="true"><span class="page-veil__cross"><?php fdnp_cross( 'cross cross--veil' ); ?></span></div>
+<div class="page-veil" aria-hidden="true"><span class="page-veil__mark"><i class="page-veil__bar page-veil__bar--v"></i><i class="page-veil__bar page-veil__bar--h"></i></span></div>
 
 <header class="site-head" id="site-head">
 	<div class="site-head__inner">
@@ -41,8 +41,6 @@
 	<div class="site-menu__bg" aria-hidden="true"></div>
 	<div class="site-menu__inner">
 		<nav class="site-menu__nav" aria-label="Navigation principale">
-			<p class="site-menu__eyebrow">Sommaire du site</p>
-			<span class="site-menu__hrule" aria-hidden="true"></span>
 			<ol class="site-menu__list">
 				<?php foreach ( fdnp_get_nav_items() as $i => $item ) : ?>
 					<li class="site-menu__item">
@@ -76,9 +74,9 @@
 	</div>
 </div>
 
-<?php if ( is_front_page() ) : ?>
+<?php if ( is_singular( 'post' ) ) : ?>
+<div class="reading-progress" aria-hidden="true"><i data-reading-bar></i></div>
+<?php endif; ?>
+
 <div class="fdnp-rolly-app" id="main">
 	<div class="fdnp-rolly-scene" data-scene data-speed="1">
-<?php else : ?>
-<div class="site-content" id="main">
-<?php endif; ?>

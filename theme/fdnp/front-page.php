@@ -156,6 +156,7 @@ $icon_url = get_template_directory_uri() . '/assets/images/icone-deus-abba.jpg';
 				<div class="mission__actions">
 					<a class="btn btn--paper" href="<?php echo esc_url( fdnp_page_url( 'a-propos' ) ); ?>"><span>À propos du recueil</span><span class="btn__icon" aria-hidden="true">→</span></a>
 					<a class="btn btn--ghost-light" href="<?php echo esc_url( fdnp_page_url( 'faq' ) ); ?>"><span>Questions fréquentes</span><span class="btn__icon" aria-hidden="true">↗</span></a>
+					<a class="btn btn--ghost-light" href="<?php echo esc_url( fdnp_recueil_pdf_url() ); ?>" download="Fete-de-Dieu-Notre-Pere-Recueil.pdf" target="_blank" rel="noopener"><span>Télécharger le recueil</span><span class="btn__icon" aria-hidden="true">↓</span></a>
 				</div>
 			</div>
 		</div>
