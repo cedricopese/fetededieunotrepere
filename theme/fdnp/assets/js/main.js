@@ -313,15 +313,16 @@
 			if (hBar) {
 				tl.to(hBar, { scaleX: 1, duration: 0.24, ease: 'power3.out', transformOrigin: 'left center', overwrite: 'auto' }, 0.24);
 			}
+			// Pause de 0,33 s après la formation complète de la croix.
 			// Sortie : la verticale se réduit du haut vers le bas,
 			// puis l’horizontale se réduit de gauche à droite.
 			if (vBar) {
-				tl.to(vBar, { scaleY: 0, duration: 0.24, ease: 'power3.in', transformOrigin: 'bottom center', overwrite: 'auto' }, 0.54);
+				tl.to(vBar, { scaleY: 0, duration: 0.24, ease: 'power3.in', transformOrigin: 'bottom center', overwrite: 'auto' }, 0.81);
 			}
 			if (hBar) {
-				tl.to(hBar, { scaleX: 0, duration: 0.24, ease: 'power3.in', transformOrigin: 'right center', overwrite: 'auto' }, 0.78);
+				tl.to(hBar, { scaleX: 0, duration: 0.24, ease: 'power3.in', transformOrigin: 'right center', overwrite: 'auto' }, 1.05);
 			}
-			tl.add(revealPage, 1.02);
+			tl.add(revealPage, 1.29);
 		}
 		doc.addEventListener('click', function (e) {
 			var link = e.target.closest ? e.target.closest('a') : null;
@@ -562,8 +563,7 @@
 			{ sel: '.letter-side__sticky', container: '.letter-layout' },
 			{ sel: '.faq__aside', container: '.faq__layout' },
 			{ sel: '.apropos-content__aside', container: '.apropos-content__grid' },
-			{ sel: '.perso-body__aside', container: '.perso-body__grid' },
-			{ sel: '.chrono__stage', container: '.chrono' }
+			{ sel: '.perso-body__aside', container: '.perso-body__grid' }
 		];
 		defs.forEach(function (def) {
 			slice(doc.querySelectorAll(def.sel)).forEach(function (el) {
@@ -634,10 +634,11 @@
 		var thumbHeight = 74;
 		var dragging = false;
 		var lastScroll = null;
+		var hiddenUpDistance = 0;
 
 		function update(current, max) {
-			current = Math.max(0, current);
 			max = Math.max(1, max);
+			current = clamp(current, 0, max);
 			var progress = clamp(current / max, 0, 1);
 			scrollProgress = progress;
 			if (thumb) {
@@ -651,14 +652,26 @@
 				head.classList.toggle('is-scrolled', current > 14);
 				if (head.classList.contains('is-menu')) {
 					head.classList.remove('is-hidden');
+					hiddenUpDistance = 0;
 				} else {
 					var diff = lastScroll === null ? 0 : current - lastScroll;
 					if (current <= 90) {
 						head.classList.remove('is-hidden');
-					} else if (diff > 1.4) {
-						head.classList.add('is-hidden');
-					} else if (diff < -1.4) {
-						head.classList.remove('is-hidden');
+						hiddenUpDistance = 0;
+					} else if (!head.classList.contains('is-hidden')) {
+						if (diff > 1.2) {
+							head.classList.add('is-hidden');
+							hiddenUpDistance = 0;
+						}
+					} else if (diff > 1.2) {
+						hiddenUpDistance = 0;
+					} else if (diff < -1.2) {
+						// La barre ne réapparaît qu'après une remontée suffisante (140 px).
+						hiddenUpDistance += -diff;
+						if (hiddenUpDistance >= 140) {
+							head.classList.remove('is-hidden');
+							hiddenUpDistance = 0;
+						}
 					}
 				}
 			}
@@ -671,7 +684,6 @@
 					readBar.style.transform = 'scaleX(' + clamp((-rect.top) / total, 0, 1).toFixed(4) + ')';
 				}
 			}
-			updateChrono();
 			updateStickies();
 		}
 
@@ -775,14 +787,16 @@
 				},
 				change: function (state) {
 					rollyCurrent = Math.abs(state.current);
-					scrollMax = Math.max(1, state.bounding);
+					// Rolly native exprime « bounding » comme la hauteur totale de la vue ;
+					// le maximum réel de défilement est scrollHeight - innerHeight.
+					scrollMax = Math.max(1, root.scrollHeight - window.innerHeight);
 					if (window.fdnpRollyChange) {
 						window.fdnpRollyChange(rollyCurrent, scrollMax);
 					}
 				},
 				ready: function (state) {
 					rollyCurrent = Math.abs(state.current || 0);
-					scrollMax = Math.max(1, state.bounding);
+					scrollMax = Math.max(1, root.scrollHeight - window.innerHeight);
 					if (window.fdnpRollyChange) {
 						window.fdnpRollyChange(rollyCurrent, scrollMax);
 					}
@@ -849,82 +863,9 @@
 	}
 
 	/* --------------------------------------------------------------
-	   Chronologie (À propos) : scrollytelling horizontal + poignée
+	   Chronologie (À propos) : compteur d’années, fondu des groupes,
+	   curseur physique (accélération et décélération lentes)
 	   -------------------------------------------------------------- */
-	function chronoScrollSpan() {
-		return Math.max(1, chronoEl.offsetHeight - window.innerHeight);
-	}
-
-	function chronoScrollTop() {
-		return chronoEl.getBoundingClientRect().top + window.pageYOffset;
-	}
-
-	function chronoProgress() {
-		var rect = chronoEl.getBoundingClientRect();
-		return clamp(-rect.top / chronoScrollSpan(), 0, 1);
-	}
-
-	function scrollChronoTo(p, smooth) {
-		var top = chronoScrollTop() + p * chronoScrollSpan();
-		window.scrollTo({ top: top, behavior: smooth && !reduceMotion ? 'smooth' : 'instant' });
-	}
-
-	function prepareChronoYear(text, hidden) {
-		if (!chronoState || !chronoState.yearEl) {
-			return;
-		}
-		var el = chronoState.yearEl;
-		el.textContent = text;
-		el.setAttribute('data-year', text);
-		el.dataset.splitDone = '';
-		var chars = splitChars(el);
-		if (hasGSAP && !reduceMotion && hidden && chars.length) {
-			gsap.set(chars, { opacity: 0, y: 44 });
-		}
-	}
-
-	function playChronoTitle(step) {
-		if (!step || !hasGSAP || reduceMotion) {
-			return;
-		}
-		var title = step.querySelector('[data-chrono-title]');
-		if (!title) {
-			return;
-		}
-		var chars = title.querySelectorAll('.split-char');
-		if (!chars.length) {
-			return;
-		}
-		gsap.killTweensOf(chars);
-		gsap.fromTo(chars, { opacity: 0, y: 28 }, {
-			opacity: 1,
-			y: 0,
-			duration: 0.52,
-			ease: 'power3.out',
-			stagger: 0.008,
-			overwrite: 'auto'
-		});
-	}
-
-	function playChronoYear() {
-		if (!chronoState || !chronoState.yearEl || !hasGSAP || reduceMotion) {
-			return;
-		}
-		var chars = chronoState.yearEl.querySelectorAll('.split-char');
-		if (!chars.length) {
-			return;
-		}
-		gsap.killTweensOf(chars);
-		gsap.fromTo(chars, { opacity: 0, y: 46 }, {
-			opacity: 1,
-			y: 0,
-			duration: 0.52,
-			ease: 'power3.out',
-			stagger: 0.05,
-			overwrite: 'auto'
-		});
-	}
-
 	function initChrono() {
 		chronoEl = doc.querySelector('[data-chrono]');
 		if (!chronoEl) {
@@ -932,86 +873,349 @@
 		}
 		var steps = slice(chronoEl.querySelectorAll('.chrono__step'));
 		var marks = slice(chronoEl.querySelectorAll('.chrono__mark'));
-		var track = chronoEl.querySelector('[data-chrono-track]');
 		var yearEl = chronoEl.querySelector('[data-chrono-year]');
 		var currentEl = chronoEl.querySelector('[data-chrono-current]');
 		var barEl = chronoEl.querySelector('[data-chrono-bar]');
 		var barTrack = chronoEl.querySelector('[data-chrono-bar-track]');
 		var handle = chronoEl.querySelector('[data-chrono-handle]');
-		if (!steps.length || !track) {
+		var progressEl = chronoEl.querySelector('.chrono__progress');
+		if (!steps.length) {
 			return;
 		}
+		var keyYears = marks.map(function (mark) {
+			var sp = mark.querySelector('span');
+			return parseInt((sp ? sp.textContent : '').trim(), 10) || 0;
+		});
+		if (keyYears.length !== steps.length || keyYears.some(function (y) { return !y; })) {
+			keyYears = steps.map(function (step, i) {
+				var mark = marks[i];
+				var sp = mark ? mark.querySelector('span') : null;
+				return parseInt((sp ? sp.textContent : '').trim(), 10) || (1932 + i);
+			});
+		}
+
 		chronoState = {
-			index: -1,
+			el: chronoEl,
 			steps: steps,
 			marks: marks,
-			track: track,
 			yearEl: yearEl,
 			currentEl: currentEl,
 			barEl: barEl,
 			barTrack: barTrack,
 			handle: handle,
+			keyYears: keyYears,
 			count: steps.length,
-			firstShown: false,
+			progress: 0,
+			velocity: 0,
 			dragging: false,
-			dragProgress: null
+			dragTarget: null,
+			dragStartX: 0,
+			dragStartProgress: 0,
+			tween: null,
+			index: -1,
+			firstShown: false,
+			yearSplit: false,
+			lastYear: null,
+			counterText: ''
 		};
 
-		// Titres découpés en caractères : masqués jusqu’à l’arrivée de leur carte.
+		// Titres découpés en caractères et textes internes masqués pour leurs animations propres.
 		steps.forEach(function (step) {
 			var title = step.querySelector('[data-chrono-title]');
-			if (!title) {
-				return;
+			if (title) {
+				var chars = title.querySelectorAll('.split-char');
+				if (!chars.length) {
+					chars = splitChars(title);
+				}
+				if (chars.length && hasGSAP && !reduceMotion) {
+					gsap.set(chars, { opacity: 0, y: 28 });
+				}
 			}
-			// Le titre a déjà été découpé par prepareSplits : on récupère ses caractères.
-			var chars = title.querySelectorAll('.split-char');
-			if (!chars.length) {
-				chars = splitChars(title);
-			}
-			if (chars.length && hasGSAP && !reduceMotion) {
-				gsap.set(chars, { opacity: 0, y: 28 });
+			if (hasGSAP && !reduceMotion) {
+				var paras = slice(step.querySelectorAll('.chrono__span, p:not(.chrono__span)'));
+				if (paras.length) {
+					gsap.set(paras, { opacity: 0, y: 14 });
+				}
+				gsap.set(step, { opacity: 0 });
 			}
 		});
 		if (yearEl) {
-			prepareChronoYear(yearEl.textContent.trim() || '1932', true);
+			yearEl.textContent = String(keyYears[0]);
+			yearEl.classList.add('is-key');
 		}
 
-		marks.forEach(function (mark) {
-			mark.addEventListener('click', function () {
-				var i = parseInt(mark.getAttribute('data-mark'), 10) || 0;
-				var p = chronoState.count > 1 ? i / (chronoState.count - 1) : 0;
-				chronoState.firstShown = true;
-				scrollChronoTo(p, true);
-			});
-		});
-
-		setupChronoDrag();
+		setupChronoInteractions();
+		renderChrono();
 
 		if ('IntersectionObserver' in window) {
 			var io = new IntersectionObserver(function (entries) {
 				entries.forEach(function (entry) {
-					if (entry.isIntersecting && !chronoState.firstShown) {
-						chronoState.firstShown = true;
-						updateChrono(true);
+					if (entry.isIntersecting && chronoState && !chronoState.firstShown) {
+						showChronoInitial();
 						io.disconnect();
 					}
 				});
-			}, { threshold: 0.01 });
+			}, { threshold: 0.15 });
 			io.observe(chronoEl);
 		} else {
-			chronoState.firstShown = true;
+			showChronoInitial();
 		}
 
-		updateChrono();
+		var lastFrame = window.performance.now();
+		function tick(now) {
+			window.requestAnimationFrame(tick);
+			if (!chronoState || doc.hidden) {
+				lastFrame = now;
+				return;
+			}
+			var dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
+			lastFrame = now;
+			if (chronoState.tween) {
+				return;
+			}
+			if (chronoState.dragging && chronoState.dragTarget !== null) {
+				// Ressort critique amorti : accélération douce et déplacement fluide.
+				var k = 85;
+				var c = 2 * Math.sqrt(k) * 0.94;
+				chronoState.velocity += ((chronoState.dragTarget - chronoState.progress) * k - chronoState.velocity * c) * dt;
+				chronoState.progress += chronoState.velocity * dt;
+				if (chronoState.progress <= 0) {
+					chronoState.progress = 0;
+					if (chronoState.velocity < 0) { chronoState.velocity = 0; }
+				} else if (chronoState.progress >= 1) {
+					chronoState.progress = 1;
+					if (chronoState.velocity > 0) { chronoState.velocity = 0; }
+				}
+				renderChrono();
+			} else if (Math.abs(chronoState.velocity) > 0.0005) {
+				// Lancer : décélération lente et progressive.
+				chronoState.progress += chronoState.velocity * dt;
+				if (chronoState.progress <= 0) {
+					chronoState.progress = 0;
+					chronoState.velocity = 0;
+				} else if (chronoState.progress >= 1) {
+					chronoState.progress = 1;
+					chronoState.velocity = 0;
+				} else {
+					chronoState.velocity *= Math.exp(-1.45 * dt);
+				}
+				if (Math.abs(chronoState.velocity) < 0.0006) {
+					chronoState.velocity = 0;
+				}
+				renderChrono();
+			}
+		}
+		window.requestAnimationFrame(tick);
 	}
 
-	function setupChronoDrag() {
+	function chronoYearForProgress(p) {
+		if (!chronoState) {
+			return 0;
+		}
+		var keys = chronoState.keyYears;
+		var n = keys.length;
+		if (n <= 1) {
+			return keys[0] || 0;
+		}
+		p = clamp(p, 0, 1);
+		if (p >= 1) {
+			return keys[n - 1];
+		}
+		var q = p * (n - 1);
+		var seg = Math.floor(q);
+		var frac = q - seg;
+		return Math.round(keys[seg] + frac * (keys[seg + 1] - keys[seg]));
+	}
+
+	function showChronoInitial() {
+		if (!chronoState) {
+			return;
+		}
+		chronoState.firstShown = true;
+		var idx = chronoState.index >= 0 ? chronoState.index : 0;
+		var active = chronoState.steps[idx];
+		if (hasGSAP && !reduceMotion) {
+			chronoState.steps.forEach(function (s, i) {
+				if (i !== idx) {
+					gsap.set(s, { opacity: 0 });
+				}
+			});
+			animateChronoStep(-1, idx);
+			// Apparition séquentielle des chiffres de l'année initiale.
+			if (chronoState.yearEl) {
+				var chars = splitChars(chronoState.yearEl);
+				chronoState.yearSplit = true;
+				if (chars.length) {
+					gsap.set(chars, { opacity: 0, y: 40 });
+					gsap.to(chars, { opacity: 1, y: 0, duration: 0.58, ease: 'power3.out', stagger: 0.06, delay: 0.12 });
+				}
+			}
+		} else if (active) {
+			active.classList.add('is-active');
+		}
+		renderChrono();
+	}
+
+	function animateChronoStep(prev, idx) {
+		var steps = chronoState.steps;
+		var active = steps[idx];
+		if (!active) {
+			return;
+		}
+		steps.forEach(function (s, i) {
+			if (i !== idx && i !== prev) {
+				if (hasGSAP) { gsap.killTweensOf(s); }
+				s.style.opacity = '0';
+				s.classList.remove('is-active');
+			}
+		});
+		if (prev >= 0 && prev !== idx && steps[prev]) {
+			var prevEl = steps[prev];
+			prevEl.classList.remove('is-active');
+			if (hasGSAP && !reduceMotion) {
+				gsap.killTweensOf(prevEl);
+				gsap.to(prevEl, { opacity: 0, duration: 0.42, ease: 'power2.inOut', overwrite: 'auto' });
+			} else {
+				prevEl.style.opacity = '0';
+			}
+		}
+		active.classList.add('is-active');
+		if (!hasGSAP || reduceMotion) {
+			return;
+		}
+		gsap.killTweensOf(active);
+		gsap.fromTo(active, { opacity: 0 }, { opacity: 1, duration: 0.62, ease: 'power2.inOut', overwrite: 'auto' });
+		var titleChars = active.querySelectorAll('[data-chrono-title] .split-char');
+		if (titleChars.length) {
+			gsap.killTweensOf(titleChars);
+			gsap.fromTo(titleChars, { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.58, ease: 'power3.out', stagger: 0.008, delay: 0.16, overwrite: 'auto' });
+		}
+		var inner = slice(active.querySelectorAll('.chrono__span, p:not(.chrono__span)'));
+		if (inner.length) {
+			gsap.killTweensOf(inner);
+			gsap.fromTo(inner, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out', stagger: 0.07, delay: 0.22, overwrite: 'auto' });
+		}
+	}
+
+	function animateChronoCounter(text, dir) {
+		if (!chronoState || !chronoState.currentEl) {
+			return;
+		}
+		var el = chronoState.currentEl;
+		if (!hasGSAP || reduceMotion || !chronoState.firstShown) {
+			el.textContent = text;
+			if (hasGSAP) { gsap.set(el, { clearProps: 'transform,opacity' }); }
+			return;
+		}
+		gsap.killTweensOf(el);
+		el.textContent = text;
+		gsap.fromTo(el, { yPercent: dir > 0 ? 105 : -105, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.6, ease: 'power3.out', overwrite: 'auto' });
+	}
+
+	function renderChrono() {
+		if (!chronoState) {
+			return;
+		}
+		var p = clamp(chronoState.progress, 0, 1);
+		if (chronoState.barEl) {
+			chronoState.barEl.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+		}
+		if (chronoState.handle) {
+			chronoState.handle.style.left = (p * 100).toFixed(3) + '%';
+		}
+		var idx = clamp(Math.round(p * (chronoState.count - 1)), 0, chronoState.count - 1);
+		var year = chronoYearForProgress(p);
+		var isKey = chronoState.keyYears.indexOf(year) !== -1;
+		if (chronoState.yearEl && chronoState.lastYear !== year) {
+			chronoState.lastYear = year;
+			chronoState.yearEl.classList.toggle('is-key', isKey);
+			if (chronoState.firstShown && chronoState.yearSplit) {
+				if (hasGSAP) { gsap.killTweensOf(chronoState.yearEl.querySelectorAll('.split-char')); }
+				chronoState.yearSplit = false;
+			}
+			chronoState.yearEl.textContent = String(year);
+		}
+		if (chronoState.handle) {
+			chronoState.handle.setAttribute('aria-valuenow', String(idx + 1));
+			var spanEl = chronoState.steps[idx] ? chronoState.steps[idx].querySelector('.chrono__span') : null;
+			if (spanEl) {
+				chronoState.handle.setAttribute('aria-valuetext', spanEl.textContent.trim());
+			}
+		}
+		if (idx !== chronoState.index) {
+			var prev = chronoState.index;
+			chronoState.index = idx;
+			chronoState.marks.forEach(function (mark, i) {
+				mark.classList.toggle('is-active', i === idx);
+			});
+			var text = (idx + 1 < 10 ? '0' : '') + (idx + 1);
+			if (chronoState.counterText !== text) {
+				var dir = prev < 0 || idx > prev ? 1 : -1;
+				chronoState.counterText = text;
+				animateChronoCounter(text, dir);
+			}
+			if (chronoState.firstShown) {
+				animateChronoStep(prev, idx);
+			} else {
+				chronoState.steps.forEach(function (s, i) {
+					s.classList.toggle('is-active', i === idx);
+				});
+			}
+		}
+	}
+
+	function tweenChronoTo(targetP) {
+		if (!chronoState) {
+			return;
+		}
+		if (!chronoState.firstShown) {
+			showChronoInitial();
+		}
+		targetP = clamp(targetP, 0, 1);
+		chronoState.dragging = false;
+		chronoState.dragTarget = null;
+		if (chronoState.tween) {
+			chronoState.tween.kill();
+			chronoState.tween = null;
+		}
+		chronoState.velocity = 0;
+		if (chronoState.handle) {
+			chronoState.handle.classList.remove('is-dragging');
+		}
+		if (chronoState.barTrack) {
+			chronoState.barTrack.classList.remove('is-dragging');
+		}
+		if (!hasGSAP || reduceMotion) {
+			chronoState.progress = targetP;
+			renderChrono();
+			return;
+		}
+		var dist = Math.abs(targetP - chronoState.progress);
+		chronoState.tween = gsap.to(chronoState, {
+			progress: targetP,
+			duration: 0.75 + dist * 1.05,
+			ease: 'power3.inOut',
+			onUpdate: renderChrono,
+			onComplete: function () {
+				if (!chronoState) {
+					return;
+				}
+				chronoState.progress = targetP;
+				chronoState.tween = null;
+				chronoState.velocity = 0;
+				renderChrono();
+			}
+		});
+	}
+
+	function setupChronoInteractions() {
 		var barTrack = chronoState.barTrack;
 		var handle = chronoState.handle;
+		var progressEl = chronoState.el.querySelector('.chrono__progress');
+		var marks = chronoState.marks;
 		if (!barTrack || !handle) {
 			return;
 		}
-		var dragging = false;
 		var pointerId = null;
 
 		function progressFromEvent(e) {
@@ -1019,53 +1223,52 @@
 			return clamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
 		}
 
-		function applyDrag(e) {
-			var p = progressFromEvent(e);
-			chronoState.dragProgress = p;
-			scrollChronoTo(p, false);
-			updateChrono(false, p);
-		}
-
 		handle.addEventListener('pointerdown', function (e) {
 			if (e.button !== undefined && e.button !== 0) {
 				return;
 			}
 			e.preventDefault();
-			dragging = true;
+			if (!chronoState.firstShown) {
+				showChronoInitial();
+			}
+			if (chronoState.tween) {
+				chronoState.tween.kill();
+				chronoState.tween = null;
+			}
 			pointerId = e.pointerId;
 			chronoState.dragging = true;
+			chronoState.dragStartX = e.clientX;
+			chronoState.dragStartProgress = chronoState.progress;
+			chronoState.dragTarget = chronoState.progress;
 			handle.classList.add('is-dragging');
 			barTrack.classList.add('is-dragging');
 			try { handle.setPointerCapture(pointerId); } catch (err) {}
 		});
 		handle.addEventListener('pointermove', function (e) {
-			if (!dragging || (pointerId !== null && e.pointerId !== pointerId)) {
+			if (!chronoState.dragging || pointerId === null || e.pointerId !== pointerId) {
 				return;
 			}
-			applyDrag(e);
+			var rect = barTrack.getBoundingClientRect();
+			var delta = (e.clientX - chronoState.dragStartX) / Math.max(1, rect.width);
+			chronoState.dragTarget = clamp(chronoState.dragStartProgress + delta, 0, 1);
 		});
 		function endDrag() {
-			if (!dragging) {
+			if (!chronoState.dragging) {
 				return;
 			}
-			dragging = false;
-			pointerId = null;
 			chronoState.dragging = false;
+			chronoState.dragTarget = null;
+			chronoState.velocity = clamp(chronoState.velocity, -2.4, 2.4);
+			pointerId = null;
 			handle.classList.remove('is-dragging');
 			barTrack.classList.remove('is-dragging');
-			// Laisse Rolly rattraper sa position lissée avant de relire le scroll réel.
-			window.setTimeout(function () {
-				if (chronoState && !chronoState.dragging) {
-					chronoState.dragProgress = null;
-					updateChrono();
-				}
-			}, 520);
+			try { handle.releasePointerCapture(pointerId); } catch (err) {}
 		}
 		handle.addEventListener('pointerup', endDrag);
 		handle.addEventListener('pointercancel', endDrag);
 		handle.addEventListener('lostpointercapture', endDrag);
 
-		// Clic sur la piste (hors poignée) : déplacement fluide.
+		// Clic sur la piste (hors poignée) : déplacement animé avec accélération/décélération lentes.
 		barTrack.addEventListener('pointerdown', function (e) {
 			if (e.target === handle || (e.target.closest && e.target.closest('.chrono__handle'))) {
 				return;
@@ -1074,11 +1277,17 @@
 				return;
 			}
 			e.preventDefault();
-			chronoState.firstShown = true;
-			scrollChronoTo(progressFromEvent(e), true);
+			tweenChronoTo(progressFromEvent(e));
 		});
 
-		// Accessibilité clavier.
+		marks.forEach(function (mark) {
+			mark.addEventListener('click', function () {
+				var i = parseInt(mark.getAttribute('data-mark'), 10) || 0;
+				var p = chronoState.count > 1 ? i / (chronoState.count - 1) : 0;
+				tweenChronoTo(p);
+			});
+		});
+
 		handle.addEventListener('keydown', function (e) {
 			var key = e.key;
 			if (key !== 'ArrowLeft' && key !== 'ArrowRight' && key !== 'Home' && key !== 'End') {
@@ -1095,91 +1304,35 @@
 			} else {
 				idx = chronoState.count - 1;
 			}
-			chronoState.firstShown = true;
 			var p = chronoState.count > 1 ? idx / (chronoState.count - 1) : 0;
-			scrollChronoTo(p, true);
+			tweenChronoTo(p);
 		});
-	}
 
-	function updateChrono(forceAnimate, forcedProgress) {
-		if (!chronoEl || !chronoState) {
-			return;
-		}
-		var p;
-		if (typeof chronoState.dragProgress === 'number') {
-			p = clamp(chronoState.dragProgress, 0, 1);
-		} else if (typeof forcedProgress === 'number') {
-			p = clamp(forcedProgress, 0, 1);
-		} else {
-			p = chronoProgress();
-		}
-		var seg = chronoState.count > 1 ? p * (chronoState.count - 1) : 0;
-		var idx = clamp(Math.round(seg), 0, chronoState.count - 1);
-
-		// Défilement horizontal des cartes : carte active centrée, glissement fluide
-		// autour des seuils pour que chaque étape reste lisible en entier.
-		var trackPos = seg;
-		if (chronoState.count > 1) {
-			var base = Math.floor(seg);
-			var frac = seg - base;
-			var tt = clamp((frac - 0.34) / 0.32, 0, 1);
-			var eased = tt * tt * (3 - 2 * tt);
-			trackPos = Math.min(chronoState.count - 1, base + eased);
-		}
-		chronoState.track.style.transform = 'translate3d(' + (-trackPos * 100).toFixed(4) + '%,0,0)';
-		if (chronoState.barEl) {
-			chronoState.barEl.style.transform = 'scaleX(' + p.toFixed(4) + ')';
-		}
-		if (chronoState.handle) {
-			chronoState.handle.style.left = (p * 100).toFixed(3) + '%';
-		}
-
-		var indexChanged = idx !== chronoState.index;
-		var previousIndex = chronoState.index;
-		chronoState.index = idx;
-		chronoState.marks.forEach(function (mark, i) {
-			mark.classList.toggle('is-active', i === idx);
-		});
-		chronoState.steps.forEach(function (step, i) {
-			step.classList.toggle('is-active', i === idx);
-		});
-		var yearText = '';
-		if (chronoState.marks[idx]) {
-			var yrSpan = chronoState.marks[idx].querySelector('span');
-			yearText = yrSpan ? yrSpan.textContent.trim() : '';
-		}
-		if (chronoState.currentEl) {
-			chronoState.currentEl.textContent = (idx + 1 < 10 ? '0' : '') + (idx + 1);
-		}
-		if (chronoState.handle) {
-			chronoState.handle.setAttribute('aria-valuenow', String(idx + 1));
-			var spanEl = chronoState.steps[idx] ? chronoState.steps[idx].querySelector('.chrono__span') : null;
-			if (spanEl) {
-				chronoState.handle.setAttribute('aria-valuetext', spanEl.textContent.trim());
-			}
-		}
-
-		if (!chronoState.yearEl || !yearText) {
-			return;
-		}
-		var yearEl = chronoState.yearEl;
-		var yearChanged = yearEl.getAttribute('data-year') !== yearText;
-
-		if (!chronoState.firstShown) {
-			if (yearChanged) {
-				prepareChronoYear(yearText, true);
-			}
-			return;
-		}
-
-		if (yearChanged) {
-			prepareChronoYear(yearText, true);
-			playChronoYear();
-		} else if ((indexChanged || forceAnimate) && (previousIndex !== -1 || forceAnimate)) {
-			playChronoYear();
-		}
-		if (indexChanged || forceAnimate) {
-			playChronoTitle(chronoState.steps[idx]);
+		// Molette au-dessus de la barre et des dates : fait défiler la chronologie sans secouer la page.
+		if (progressEl) {
+			progressEl.addEventListener('wheel', function (e) {
+				var rect = progressEl.getBoundingClientRect();
+				if (e.clientY < rect.top - 10 || e.clientY > rect.bottom + 10) {
+					return;
+				}
+				e.preventDefault();
+				if (!chronoState.firstShown) {
+					showChronoInitial();
+				}
+				if (chronoState.tween) {
+					chronoState.tween.kill();
+					chronoState.tween = null;
+				}
+				var raw = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+				if (e.deltaMode === 1) {
+					raw *= 16;
+				} else if (e.deltaMode === 2) {
+					raw *= 120;
+				}
+				chronoState.velocity = clamp(chronoState.velocity + raw * 0.0014, -1.6, 1.6);
+				if (chronoState.progress <= 0 && chronoState.velocity < 0) { chronoState.velocity = 0; }
+				if (chronoState.progress >= 1 && chronoState.velocity > 0) { chronoState.velocity = 0; }
+			}, { passive: false });
 		}
 	}
 
@@ -1433,7 +1586,8 @@
 		var resizeTimer = null;
 		var groupWidth = 1;
 		var offset = 0;
-		var cruise = -100; // vitesse de défilement automatique (px/s)
+		// Vitesse visuelle (px/s) : positif = le contenu se déplace vers la droite.
+		var cruise = 95; // défilement automatique
 		var velocity = cruise;
 		var dragging = false;
 		var pointerId = null;
@@ -1523,7 +1677,7 @@
 			var now = window.performance.now();
 			var dx = e.clientX - lastX;
 			var dt = Math.max(0.001, (now - lastMoveTime) / 1000);
-			offset += dx;
+			offset -= dx;
 			var inst = dx / dt;
 			dragVelocity = dragVelocity * 0.55 + inst * 0.45;
 			lastX = e.clientX;
@@ -1542,7 +1696,7 @@
 			var dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
 			lastFrame = now;
 			if (!dragging) {
-				offset += velocity * dt;
+				offset -= velocity * dt;
 				// L’élan du lancer s’estompe progressivement et revient au défilement automatique.
 				var rate = Math.abs(velocity - cruise) > 300 ? 1.15 : 1.8;
 				velocity += (cruise - velocity) * Math.min(1, dt * rate);
@@ -1706,7 +1860,9 @@
 			var cy = fr && fr.height > 10 ? (fr.top - heroRect.top + fr.height / 2) : heroH * 0.5;
 			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 			ctx.clearRect(0, 0, heroW, heroH);
-			var rot = cur.x * 0.04 + cur.y * 0.014;
+			// Rotation très lente et régulière dans le sens des aiguilles d'une montre.
+			var spin = t * 0.02;
+			var rot = spin + cur.x * 0.035 + cur.y * 0.012;
 			for (var k = 0; k < rays.length; k++) {
 				var r = rays[k];
 				var ang = r.angle + rot + Math.sin(t * 0.22 + r.phase) * r.wobble;
@@ -1911,19 +2067,26 @@
 			window.addEventListener('resize', resize);
 		}
 
-		/* Réactivité souris + scroll, avec lissage. */
-		var target = { x: 0, y: 0 };
-		var current = { x: 0, y: 0, scroll: 0, hover: 0 };
+		/* Réactivité souris + scroll : dynamique physique (accélération et décélération lentes). */
+		var target = { x: 0, y: 0, zoom: 0 };
+		var current = { x: 0, y: 0, scroll: 0, hover: 0, zoom: 0 };
+		var velocity = { x: 0, y: 0, scroll: 0, hover: 0, zoom: 0 };
 		function onPointerMove(e) {
 			var rect = frame.getBoundingClientRect();
 			var cx = rect.left + rect.width / 2;
 			var cy = rect.top + rect.height / 2;
 			target.x = clamp((e.clientX - cx) / Math.max(rect.width * 0.72, 240), -1, 1);
 			target.y = clamp((e.clientY - cy) / Math.max(rect.height * 0.72, 320), -1, 1);
+			// Zoom léger d'autant plus fort que le curseur est proche du centre de la carte.
+			var nx = (e.clientX - cx) / Math.max(rect.width * 0.52, 180);
+			var ny = (e.clientY - cy) / Math.max(rect.height * 0.52, 260);
+			var prox = clamp(1 - Math.hypot(nx, ny), 0, 1);
+			target.zoom = Math.pow(prox, 1.35);
 		}
 		function onPointerLeave() {
 			target.x = 0;
 			target.y = 0;
+			target.zoom = 0;
 		}
 		window.addEventListener('pointermove', onPointerMove, { passive: true });
 		doc.addEventListener('mouseleave', onPointerLeave);
@@ -1941,6 +2104,11 @@
 			}
 		});
 
+		function springStep(key, targetValue, stiffness, damping, dt) {
+			velocity[key] += ((targetValue - current[key]) * stiffness - velocity[key] * damping) * dt;
+			current[key] += velocity[key] * dt;
+		}
+
 		function render(now) {
 			window.requestAnimationFrame(render);
 			if (!frameVisible || doc.hidden || !uniforms.uTex.value) {
@@ -1950,17 +2118,21 @@
 			var dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
 			lastTime = now;
 			var t = now * 0.001;
-			current.x += (target.x - current.x) * Math.min(1, dt * 5.2);
-			current.y += (target.y - current.y) * Math.min(1, dt * 5.2);
 			var sy = clamp((window.pageYOffset || 0) / Math.max(1, window.innerHeight * 1.15), 0, 1);
-			current.scroll += (sy - current.scroll) * Math.min(1, dt * 5);
-			current.hover += (Math.min(1, Math.hypot(target.x, target.y)) - current.hover) * Math.min(1, dt * 5);
+			var hoverTarget = Math.min(1, Math.hypot(target.x, target.y));
+			// Ressorts critiques amortis : accélération lente, décélération lente.
+			springStep('x', target.x, 13, 6.6, dt);
+			springStep('y', target.y, 13, 6.6, dt);
+			springStep('scroll', sy, 10, 5.8, dt);
+			springStep('hover', hoverTarget, 14, 6.8, dt);
+			springStep('zoom', target.zoom, 16, 7.4, dt);
 
-			rootGroup.rotation.y = current.x * 0.25 + current.scroll * 0.13;
-			rootGroup.rotation.x = -current.y * 0.17 - current.scroll * 0.045;
-			rootGroup.rotation.z = current.x * -0.035;
-			rootGroup.position.y = Math.sin(t * 0.7) * 0.018 - current.scroll * 0.1;
-			rootGroup.position.x = current.x * 0.015;
+			rootGroup.rotation.y = current.x * 0.24 + current.scroll * 0.1;
+			rootGroup.rotation.x = -current.y * 0.16 - current.scroll * 0.035;
+			rootGroup.rotation.z = current.x * -0.03;
+			rootGroup.position.y = Math.sin(t * 0.6) * 0.016 - current.scroll * 0.1;
+			rootGroup.position.x = current.x * 0.014;
+			rootGroup.scale.setScalar(1 + current.zoom * 0.045);
 
 			uniforms.uTime.value = t;
 			uniforms.uPointer.value.set(current.x, current.y);
@@ -2049,21 +2221,76 @@
 		return out;
 	}
 
+	function escAttr(str) {
+		return escapeHtml(str).replace(/"/g, '&quot;');
+	}
+
+	function cloneTypoState(t) {
+		var out = {};
+		Object.keys(t || {}).forEach(function (key) {
+			var item = t[key];
+			if (typeof item === 'string') {
+				item = { family: item };
+			}
+			if (!item || typeof item !== 'object') {
+				item = {};
+			}
+			out[key] = {
+				family: item.family || '',
+				size: item.size === undefined || item.size === null ? '' : String(item.size),
+				weight: item.weight === undefined || item.weight === null ? '' : String(item.weight),
+				lineHeight: item.lineHeight === undefined || item.lineHeight === null ? '' : String(item.lineHeight),
+				variant: item.variant || '',
+				style: item.style || ''
+			};
+		});
+		return out;
+	}
+
 	function initPaletteEditor() {
 		if (!data.canEditPalette || !data.palette || !data.paletteDefaults) {
 			return;
 		}
 		var defaults = clonePalette(data.paletteDefaults);
 		var labels = data.paletteLabels || {};
-		var typoDefaults = clonePalette(data.typographyDefaults || {});
+		var typoDefaults = cloneTypoState(data.typographyDefaults || {});
 		var typoLabels = data.typographyLabels || {};
-		var fontOptions = data.fontOptions || {};
+		var typoRules = data.typographyRules || {};
+		var fontCatalog = data.fontCatalog || { google: {}, fontshare: {} };
+		var sectionGroups = data.sectionGroups || {};
+		var sectionGroupsAll = data.sectionGroupsAll || sectionGroups;
+		var sectionTokens = data.sectionColorTokens || {};
+		var typo = cloneTypoState(data.typography || typoDefaults);
+		var sectionColors = {};
+		var sectionColorDefaults = {};
+		Object.keys(sectionGroupsAll).forEach(function (gkey) {
+			var group = sectionGroupsAll[gkey];
+			Object.keys(group.fields || {}).forEach(function (fkey) {
+				sectionColorDefaults[gkey + '.' + fkey] = group.fields[fkey].default || '';
+			});
+		});
 		var state = clonePalette(data.palette);
-		var typo = clonePalette(data.typography || typoDefaults);
 		var presets = Array.isArray(data.palettePresets) ? data.palettePresets.slice() : [];
 		var hsl = {};
 		var busy = false;
 		var presetBusy = false;
+		var loadedFonts = {};
+
+		var contextNames = {
+			front: 'Accueil',
+			sommaire: 'Sommaire des lettres',
+			about: 'À propos',
+			faq: 'FAQ',
+			personnages: 'Personnages',
+			personnage: 'Fiche personnage',
+			letter: 'Lettre',
+			legal: 'Page légale',
+			search: 'Recherche',
+			archive: 'Archive',
+			'404': 'Page 404',
+			default: 'Page'
+		};
+		var contextName = contextNames[data.context] || 'Page';
 
 		function normalizePalette(palette) {
 			var out = {};
@@ -2071,6 +2298,97 @@
 				out[key] = palette && typeof palette[key] === 'string' ? palette[key] : defaults[key];
 			});
 			return out;
+		}
+
+		function normalizeTypography(t) {
+			var src = cloneTypoState(t || {});
+			var out = cloneTypoState(typoDefaults);
+			Object.keys(out).forEach(function (key) {
+				if (src[key]) {
+					out[key] = src[key];
+					if (!out[key].family) {
+						out[key].family = typoDefaults[key].family;
+					}
+				}
+			});
+			return out;
+		}
+
+		function normalizeSectionColors(sc) {
+			var out = {};
+			var src = sc && typeof sc === 'object' ? sc : {};
+			Object.keys(sectionColorDefaults).forEach(function (key) {
+				if (Object.prototype.hasOwnProperty.call(src, key)) {
+					out[key] = String(src[key] === undefined || src[key] === null ? '' : src[key]);
+				} else {
+					out[key] = sectionColorDefaults[key];
+				}
+			});
+			return out;
+		}
+
+		function ensureFontLoaded(familyId) {
+			if (!familyId || familyId.indexOf(':') === -1) {
+				return;
+			}
+			var parts = familyId.split(':');
+			var prov = parts.shift();
+			var name = parts.join(':');
+			var url = '';
+			if (prov === 'g' && fontCatalog.google && fontCatalog.google[name]) {
+				url = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(name).replace(/%20/g, '+') + ':' + fontCatalog.google[name].v + '&display=swap';
+			} else if (prov === 'f' && fontCatalog.fontshare && fontCatalog.fontshare[name]) {
+				var e = fontCatalog.fontshare[name];
+				url = 'https://api.fontshare.com/v2/css?f[]=' + encodeURIComponent(e.slug) + '@' + e.w + '&display=swap';
+			}
+			if (!url || loadedFonts[url]) {
+				return;
+			}
+			loadedFonts[url] = true;
+			var exists = slice(doc.querySelectorAll('link[rel="stylesheet"]')).some(function (link) {
+				return link.href === url;
+			});
+			if (exists) {
+				return;
+			}
+			var linkEl = doc.createElement('link');
+			linkEl.rel = 'stylesheet';
+			linkEl.href = url;
+			linkEl.setAttribute('data-fdnp-live-font', familyId);
+			doc.head.appendChild(linkEl);
+		}
+
+		function fontNameFromId(familyId) {
+			var parts = String(familyId || '').split(':');
+			if (parts.length < 2) {
+				return String(familyId || '');
+			}
+			parts.shift();
+			return parts.join(':');
+		}
+
+		function fontStackJS(familyId) {
+			var parts = String(familyId || '').split(':');
+			if (parts.length < 2) {
+				return 'Georgia, "Times New Roman", serif';
+			}
+			var prov = parts.shift();
+			var name = parts.join(':');
+			var entry = null;
+			if (prov === 'g' && fontCatalog.google) {
+				entry = fontCatalog.google[name];
+			} else if (prov === 'f' && fontCatalog.fontshare) {
+				entry = fontCatalog.fontshare[name];
+			}
+			var cat = entry && entry.cat ? entry.cat : 'sans';
+			var fb = {
+				serif: 'Georgia, "Times New Roman", serif',
+				sans: 'system-ui, -apple-system, "Segoe UI", sans-serif',
+				display: 'Georgia, "Times New Roman", serif',
+				handwriting: 'cursive',
+				mono: 'Consolas, "Courier New", monospace'
+			};
+			return '"' + name.replace(/"/g, '') + '", ' + (fb[cat] || fb.sans);
 		}
 
 		var toggle = doc.createElement('button');
@@ -2112,25 +2430,88 @@
 			'</div>';
 		}).join('');
 
-		var fontRowsHTML = Object.keys(typoDefaults).map(function (key) {
-			var opts = Object.keys(fontOptions).map(function (fontName) {
-				return '<option value="' + escapeHtml(fontName) + '">' + escapeHtml((fontOptions[fontName] && fontOptions[fontName].label) || fontName) + '</option>';
+		// Toutes les polices Google Fonts + Fontshare.
+		var googleNames = Object.keys(fontCatalog.google || {}).sort(function (a, b) { return a.localeCompare(b); });
+		var fontshareNames = Object.keys(fontCatalog.fontshare || {}).sort(function (a, b) { return a.localeCompare(b); });
+		var googleOptsHTML = googleNames.map(function (name) {
+			return '<option value="' + escAttr('g:' + name) + '">' + escapeHtml(name) + '</option>';
+		}).join('');
+		var fontshareOptsHTML = fontshareNames.map(function (name) {
+			return '<option value="' + escAttr('f:' + name) + '">' + escapeHtml(name) + '</option>';
+		}).join('');
+		var fontOptionsHTML = '<optgroup label="Google Fonts (' + googleNames.length + ')">' + googleOptsHTML + '</optgroup>' +
+			'<optgroup label="Fontshare (' + fontshareNames.length + ')">' + fontshareOptsHTML + '</optgroup>';
+
+		var weightNames = { 100: 'Thin', 200: 'Extra-light', 300: 'Light', 400: 'Normal', 500: 'Medium', 600: 'Semi-bold', 700: 'Bold', 800: 'Extra-bold', 900: 'Black' };
+		var weightOptions = '<option value="">Auto</option>' + [100, 200, 300, 400, 500, 600, 700, 800, 900].map(function (w) {
+			return '<option value="' + w + '">' + w + ' — ' + weightNames[w] + '</option>';
+		}).join('');
+		var variantList = [
+			['normal', 'Normal'],
+			['small-caps', 'Petites capitales'],
+			['all-small-caps', 'Toutes petites capitales'],
+			['unicase', 'Unicase'],
+			['titling-caps', 'Capitales de titrage'],
+			['oldstyle-nums', 'Chiffres elzéviriens'],
+			['lining-nums', 'Chiffres alignés']
+		];
+		var variantOptions = '<option value="">Auto</option>' + variantList.map(function (v) {
+			return '<option value="' + v[0] + '">' + v[1] + '</option>';
+		}).join('');
+		var styleOptions = '<option value="">Auto</option><option value="normal">Normal</option><option value="italic">Italique</option><option value="oblique">Oblique</option>';
+
+		var fontGroupsHTML = Object.keys(typoDefaults).map(function (key) {
+			var label = escapeHtml(typoLabels[key] || key);
+			return '<details class="fdnp-dev-font-group" data-fontkey="' + escAttr(key) + '">' +
+				'<summary><span class="fdnp-dev-font-summary-label">' + label + '</span><span class="fdnp-dev-font-summary-sep"> — </span><span class="fdnp-dev-font-summary-name" data-fontsummary></span></summary>' +
+				'<div class="fdnp-dev-font-body">' +
+					'<div class="fdnp-dev-font-row">' +
+						'<label for="fdnp-font-' + escAttr(key) + '">Police</label>' +
+						'<select id="fdnp-font-' + escAttr(key) + '" class="fdnp-dev-font-select" data-font="' + escAttr(key) + '">' + fontOptionsHTML + '</select>' +
+					'</div>' +
+					'<details class="fdnp-dev-adv">' +
+						'<summary>Tailles, graisse, interlignage, variante, style</summary>' +
+						'<div class="fdnp-dev-adv-grid">' +
+							'<div class="fdnp-dev-field"><label>Taille</label><div class="fdnp-dev-inputwrap"><input type="number" class="fdnp-dev-advnum" data-adv="size" min="4" max="400" step="1" placeholder="Auto"><i>px</i></div></div>' +
+							'<div class="fdnp-dev-field"><label>Graisse</label><select class="fdnp-dev-advselect" data-adv="weight">' + weightOptions + '</select></div>' +
+							'<div class="fdnp-dev-field"><label>Interlignage</label><div class="fdnp-dev-inputwrap"><input type="number" class="fdnp-dev-advnum" data-adv="lineHeight" min="0.5" max="3" step="0.05" placeholder="Auto"><i>×</i></div></div>' +
+							'<div class="fdnp-dev-field"><label>Variante</label><select class="fdnp-dev-advselect" data-adv="variant">' + variantOptions + '</select></div>' +
+							'<div class="fdnp-dev-field"><label>Style</label><select class="fdnp-dev-advselect" data-adv="style">' + styleOptions + '</select></div>' +
+						'</div>' +
+					'</details>' +
+				'</div>' +
+			'</details>';
+		}).join('');
+
+		var sectionGroupsHTML = Object.keys(sectionGroups).map(function (gkey) {
+			var group = sectionGroups[gkey];
+			var fieldsHtml = Object.keys(group.fields || {}).map(function (fkey) {
+				var field = group.fields[fkey];
+				var key = gkey + '.' + fkey;
+				var defVal = field.default === undefined || field.default === null ? '' : field.default;
+				var opts = '<option value="">Automatique (défaut)</option>' + Object.keys(sectionTokens).map(function (tk) {
+					return '<option value="' + escAttr(tk) + '">' + escapeHtml(sectionTokens[tk]) + '</option>';
+				}).join('');
+				return '<div class="fdnp-dev-sc-field">' +
+					'<label>' + escapeHtml(field.label || fkey) + '</label>' +
+					'<select class="fdnp-dev-sc-select" data-sckey="' + escAttr(key) + '" data-scdefault="' + escAttr(defVal) + '">' + opts + '</select>' +
+				'</div>';
 			}).join('');
-			return '<div class="fdnp-dev-font-row">' +
-				'<label for="fdnp-font-' + key + '">' + escapeHtml(typoLabels[key] || key) + '</label>' +
-				'<select id="fdnp-font-' + key + '" class="fdnp-dev-font-select" data-font="' + key + '">' + opts + '</select>' +
-			'</div>';
+			return '<details class="fdnp-dev-sc-group" data-scgroup="' + escAttr(gkey) + '">' +
+				'<summary><span>' + escapeHtml(group.label || gkey) + '</span></summary>' +
+				'<div class="fdnp-dev-sc-fields">' + fieldsHtml + '</div>' +
+			'</details>';
 		}).join('');
 
 		panel.innerHTML =
 			'<div class="fdnp-dev-panel__head">' +
-				'<p class="fdnp-dev-panel__title">Réglages FDNP — palette &amp; typographie</p>' +
+				'<p class="fdnp-dev-panel__title">Réglages FDNP — presets, couleurs &amp; typographie</p>' +
 				'<button type="button" class="fdnp-dev-close" aria-label="Fermer">×</button>' +
 			'</div>' +
 			'<div class="fdnp-dev-panel__body">' +
 				'<div class="fdnp-dev-section">' +
-					'<p class="fdnp-dev-section__title">Presets de couleurs</p>' +
-					'<p class="fdnp-dev-section__desc">Enregistrez la palette affichée dans les curseurs pour la réappliquer plus tard.</p>' +
+					'<p class="fdnp-dev-section__title">Presets de réglages</p>' +
+					'<p class="fdnp-dev-section__desc">Enregistrez tous les réglages (palette, typographie et couleurs des sections) pour les réappliquer plus tard.</p>' +
 					'<div class="fdnp-dev-preset-form">' +
 						'<input type="text" class="fdnp-dev-preset-name" placeholder="Nom du preset (ex. Automne)" maxlength="60" aria-label="Nom du preset">' +
 						'<button type="button" class="fdnp-dev-btn fdnp-dev-btn--small" data-preset-save>Enregistrer le preset</button>' +
@@ -2138,18 +2519,23 @@
 					'<ul class="fdnp-dev-preset-list" data-preset-list></ul>' +
 				'</div>' +
 				'<div class="fdnp-dev-section">' +
-					'<p class="fdnp-dev-section__title">Couleurs</p>' +
+					'<p class="fdnp-dev-section__title">Couleurs de la palette</p>' +
 					'<p class="fdnp-dev-section__desc">Curseurs en pourcentage ou saisie directe du pourcentage / code hexadécimal.</p>' +
 					rowsHTML +
 				'</div>' +
 				'<div class="fdnp-dev-section">' +
+					'<p class="fdnp-dev-section__title">Couleurs des sections — ' + escapeHtml(contextName) + '</p>' +
+					'<p class="fdnp-dev-section__desc">Chaque couleur référence une variable de la palette : elle reste dynamique quand la palette évolue ou qu’un preset est appliqué. Les sections communes (navigation, menu, pied de page, loader) sont disponibles sur toutes les pages.</p>' +
+					sectionGroupsHTML +
+				'</div>' +
+				'<div class="fdnp-dev-section">' +
 					'<p class="fdnp-dev-section__title">Typographie par élément</p>' +
-					'<p class="fdnp-dev-section__desc">Chaque famille d’éléments peut utiliser sa propre police.</p>' +
-					fontRowsHTML +
+					'<p class="fdnp-dev-section__desc">Toutes les polices Google Fonts et Fontshare. Ouvrez un groupe pour choisir la police et les propriétés avancées (taille, graisse, interlignage, variante, style).</p>' +
+					fontGroupsHTML +
 				'</div>' +
 			'</div>' +
 			'<div class="fdnp-dev-panel__foot">' +
-				'<p class="fdnp-dev-status" role="status" aria-live="polite">Réglez les curseurs puis enregistrez.</p>' +
+				'<p class="fdnp-dev-status" role="status" aria-live="polite">Réglez les paramètres puis enregistrez.</p>' +
 				'<div class="fdnp-dev-actions">' +
 					'<button type="button" class="fdnp-dev-btn fdnp-dev-btn--ghost" data-reset>Réinitialiser</button>' +
 					'<button type="button" class="fdnp-dev-btn fdnp-dev-btn--primary" data-save>Enregistrer</button>' +
@@ -2191,14 +2577,61 @@
 			}
 		}
 
-		function applyTypographyToRoot(typography) {
-			var style = root.style;
-			Object.keys(typography || {}).forEach(function (key) {
-				var opt = fontOptions[typography[key]];
-				if (opt && opt.stack) {
-					style.setProperty('--font-' + key, opt.stack);
+		function applyTypography(typography) {
+			Object.keys(typography).forEach(function (key) {
+				var item = typography[key];
+				ensureFontLoaded(item.family);
+				root.style.setProperty('--font-' + key, fontStackJS(item.family));
+			});
+			var css = '';
+			Object.keys(typoRules).forEach(function (key) {
+				var item = typography[key];
+				if (!item || !typoRules[key]) {
+					return;
+				}
+				var decls = [];
+				if (item.size) { decls.push('font-size:' + item.size + 'px !important'); }
+				if (item.weight) { decls.push('font-weight:' + item.weight + ' !important'); }
+				if (item.lineHeight) { decls.push('line-height:' + item.lineHeight + ' !important'); }
+				if (item.variant) { decls.push('font-variant:' + item.variant + ' !important'); }
+				if (item.style) { decls.push('font-style:' + item.style + ' !important'); }
+				if (decls.length) {
+					css += typoRules[key] + '{' + decls.join(';') + '}';
 				}
 			});
+			var styleEl = doc.getElementById('fdnp-typo-overrides');
+			if (!styleEl) {
+				styleEl = doc.createElement('style');
+				styleEl.id = 'fdnp-typo-overrides';
+				doc.head.appendChild(styleEl);
+			}
+			styleEl.textContent = css;
+		}
+
+		function applySectionColors() {
+			var css = '';
+			Object.keys(sectionGroups).forEach(function (gkey) {
+				var group = sectionGroups[gkey];
+				Object.keys(group.fields || {}).forEach(function (fkey) {
+					var field = group.fields[fkey];
+					var key = gkey + '.' + fkey;
+					var value = Object.prototype.hasOwnProperty.call(sectionColors, key) ? sectionColors[key] : (field.default || '');
+					if (!value || !sectionTokens[value]) {
+						return;
+					}
+					var token = 'var(--' + value + ') !important;';
+					(field.rules || []).forEach(function (rule) {
+						css += rule.sel + '{' + rule.prop + ':' + token + '}';
+					});
+				});
+			});
+			var styleEl = doc.getElementById('fdnp-section-colors');
+			if (!styleEl) {
+				styleEl = doc.createElement('style');
+				styleEl.id = 'fdnp-section-colors';
+				doc.head.appendChild(styleEl);
+			}
+			styleEl.textContent = css;
 		}
 
 		function sliderPct(channel, values) {
@@ -2222,23 +2655,69 @@
 				hexInput.value = state[key].toUpperCase();
 			}
 			row.querySelectorAll('input[type="range"]').forEach(function (input) {
-				var ch = input.getAttribute('data-channel');
-				input.value = sliderPct(ch, hsl[key]);
+				input.value = sliderPct(input.getAttribute('data-channel'), hsl[key]);
 			});
 			row.querySelectorAll('.fdnp-dev-num').forEach(function (input) {
-				var ch = input.getAttribute('data-num');
 				if (doc.activeElement !== input) {
-					input.value = sliderPct(ch, hsl[key]);
+					input.value = sliderPct(input.getAttribute('data-num'), hsl[key]);
 				}
 			});
 		}
 
-		function syncUIFromState() {
+		function syncPaletteUI() {
 			state = normalizePalette(state);
 			Object.keys(defaults).forEach(function (key) {
 				var rgb = hexToRgb(state[key]);
 				hsl[key] = rgbToHsl(rgb[0], rgb[1], rgb[2]);
 				setRowUI(key);
+			});
+		}
+
+		function updateFontSummary(key) {
+			var group = panel.querySelector('.fdnp-dev-font-group[data-fontkey="' + key + '"]');
+			if (!group) {
+				return;
+			}
+			var nameEl = group.querySelector('[data-fontsummary]');
+			if (nameEl) {
+				nameEl.textContent = fontNameFromId(typo[key].family);
+			}
+		}
+
+		function syncTypographyUI() {
+			typo = normalizeTypography(typo);
+			Object.keys(typoDefaults).forEach(function (key) {
+				var group = panel.querySelector('.fdnp-dev-font-group[data-fontkey="' + key + '"]');
+				if (!group) {
+					return;
+				}
+				var select = group.querySelector('.fdnp-dev-font-select');
+				if (select) {
+					select.value = typo[key].family;
+					if (select.value !== typo[key].family) {
+						select.value = typoDefaults[key].family;
+						typo[key].family = typoDefaults[key].family;
+					}
+				}
+				['size', 'weight', 'lineHeight', 'variant', 'style'].forEach(function (field) {
+					var input = group.querySelector('[data-adv="' + field + '"]');
+					if (input) {
+						input.value = typo[key][field] || '';
+					}
+				});
+				updateFontSummary(key);
+			});
+		}
+
+		function syncSectionColorsUI() {
+			panel.querySelectorAll('.fdnp-dev-sc-select').forEach(function (select) {
+				var key = select.getAttribute('data-sckey');
+				var defVal = select.getAttribute('data-scdefault') || '';
+				var val = Object.prototype.hasOwnProperty.call(sectionColors, key) ? sectionColors[key] : defVal;
+				select.value = val;
+				if (select.value !== val) {
+					select.value = '';
+				}
 			});
 		}
 
@@ -2255,20 +2734,6 @@
 			setRowUI(key);
 			applyToRoot(state);
 			setStatus('Modifications non enregistrées.', '');
-		}
-
-		function renderFontsUI() {
-			Object.keys(typoDefaults).forEach(function (key) {
-				var select = panel.querySelector('.fdnp-dev-font-select[data-font="' + key + '"]');
-				if (!select) {
-					return;
-				}
-				var value = typo[key] || typoDefaults[key];
-				if (!fontOptions[value]) {
-					value = typoDefaults[key];
-				}
-				select.value = value;
-			});
 		}
 
 		function renderPresets() {
@@ -2321,6 +2786,7 @@
 			} else {
 				fd.append('palette', JSON.stringify(state));
 				fd.append('typography', JSON.stringify(typo));
+				fd.append('section_colors', JSON.stringify(sectionColors));
 			}
 			setBusy(true);
 			setStatus(reset ? 'Réinitialisation…' : 'Enregistrement…', '');
@@ -2333,15 +2799,22 @@
 					state = normalizePalette(result.palette);
 				}
 				if (result.typography) {
-					typo = clonePalette(result.typography);
+					typo = normalizeTypography(result.typography);
+				}
+				if (result.sectionColors) {
+					sectionColors = normalizeSectionColors(result.sectionColors);
+				} else if (reset) {
+					sectionColors = normalizeSectionColors({});
 				}
 				if (Array.isArray(result.presets)) {
 					presets = result.presets;
 				}
-				syncUIFromState();
+				syncPaletteUI();
+				syncTypographyUI();
+				syncSectionColorsUI();
 				applyToRoot(state);
-				applyTypographyToRoot(typo);
-				renderFontsUI();
+				applyTypography(typo);
+				applySectionColors();
 				renderPresets();
 				setStatus(result.message || 'Réglages enregistrés.', 'ok');
 				setBusy(false);
@@ -2381,7 +2854,7 @@
 			});
 		}
 
-		// Curseurs et champs numériques (pourcentages).
+		// Curseurs et champs numériques de la palette.
 		panel.addEventListener('input', function (e) {
 			var target = e.target;
 			if (!target || target.type !== 'range') {
@@ -2393,6 +2866,7 @@
 			}
 			setChannel(row.getAttribute('data-key'), target.getAttribute('data-channel'), parseFloat(target.value) || 0);
 		});
+
 		panel.addEventListener('change', function (e) {
 			var target = e.target;
 			if (!target) {
@@ -2410,7 +2884,7 @@
 				if (!rowHex) {
 					return;
 				}
-				var key = rowHex.getAttribute('data-key');
+				var keyHex = rowHex.getAttribute('data-key');
 				var raw = String(target.value || '').trim();
 				if (raw.charAt(0) !== '#') {
 					raw = '#' + raw;
@@ -2421,34 +2895,71 @@
 						hex = '#' + hex[1] + hex[1] + hex[2] + hex[2] + hex[3] + hex[3];
 					}
 					var rgb = hexToRgb(hex);
-					hsl[key] = rgbToHsl(rgb[0], rgb[1], rgb[2]);
-					state[key] = hex;
+					hsl[keyHex] = rgbToHsl(rgb[0], rgb[1], rgb[2]);
+					state[keyHex] = hex;
 					target.value = hex.toUpperCase();
-					setRowUI(key);
+					setRowUI(keyHex);
 					applyToRoot(state);
 					setStatus('Modifications non enregistrées.', '');
 				} else {
-					target.value = state[key].toUpperCase();
+					target.value = state[keyHex].toUpperCase();
 					setStatus('Code hexadécimal invalide.', 'error');
 				}
 				return;
 			}
-			if (target.classList.contains('fdnp-dev-font-select')) {
-				var fkey = target.getAttribute('data-font');
-				typo[fkey] = target.value;
-				applyTypographyToRoot(typo);
+			if (target.classList.contains('fdnp-dev-sc-select')) {
+				var scKey = target.getAttribute('data-sckey');
+				sectionColors[scKey] = target.value;
+				applySectionColors();
 				setStatus('Modifications non enregistrées.', '');
 				return;
 			}
+			if (target.classList.contains('fdnp-dev-font-select')) {
+				var fkey = target.getAttribute('data-font');
+				typo[fkey].family = target.value;
+				ensureFontLoaded(target.value);
+				applyTypography(typo);
+				updateFontSummary(fkey);
+				setStatus('Modifications non enregistrées.', '');
+				return;
+			}
+			if (target.classList.contains('fdnp-dev-advnum') || target.classList.contains('fdnp-dev-advselect')) {
+				var fg = target.closest('.fdnp-dev-font-group');
+				if (!fg) {
+					return;
+				}
+				var akey = fg.getAttribute('data-fontkey');
+				var field = target.getAttribute('data-adv');
+				var val = String(target.value || '').trim();
+				if (field === 'size' || field === 'lineHeight') {
+					if (val === '') {
+						val = '';
+					} else {
+						var num = parseFloat(val.replace(',', '.'));
+						if (isNaN(num)) {
+							val = '';
+						} else if (field === 'size') {
+							val = String(Math.round(clamp(num, 4, 400)));
+						} else {
+							val = String(Math.round(clamp(num, 0.5, 3) * 100) / 100);
+						}
+					}
+					target.value = val;
+				}
+				typo[akey][field] = val;
+				applyTypography(typo);
+				setStatus('Modifications non enregistrées.', '');
+			}
 		});
+
 		panel.addEventListener('keydown', function (e) {
-			if (e.key === 'Enter' && e.target && (e.target.classList.contains('fdnp-dev-num') || e.target.classList.contains('fdnp-dev-hex') || e.target.classList.contains('fdnp-dev-preset-name'))) {
+			if (e.key === 'Enter' && e.target && (e.target.classList.contains('fdnp-dev-num') || e.target.classList.contains('fdnp-dev-hex') || e.target.classList.contains('fdnp-dev-preset-name') || e.target.classList.contains('fdnp-dev-advnum'))) {
 				e.preventDefault();
 				e.target.blur();
 			}
 		});
 
-		// Presets.
+		// Presets complets.
 		panel.querySelector('[data-preset-save]').addEventListener('click', function () {
 			var name = presetNameInput ? presetNameInput.value.trim() : '';
 			if (!name) {
@@ -2460,7 +2971,9 @@
 			}
 			postPreset('save', {
 				preset_name: name,
-				palette: JSON.stringify(state)
+				palette: JSON.stringify(state),
+				typography: JSON.stringify(typo),
+				section_colors: JSON.stringify(sectionColors)
 			});
 			if (presetNameInput) {
 				presetNameInput.value = '';
@@ -2475,9 +2988,19 @@
 					if (!found) {
 						return;
 					}
+					if (!chronoState) {
+						// Aucun impact sur la chronologie : simple précaution de portée.
+					}
 					state = normalizePalette(found.palette || {});
-					syncUIFromState();
+					typo = normalizeTypography(found.typography || {});
+					sectionColors = normalizeSectionColors(found.sectionColors || {});
+					syncPaletteUI();
+					syncTypographyUI();
+					syncSectionColorsUI();
 					applyToRoot(state);
+					applyTypography(typo);
+					applySectionColors();
+					renderPresets();
 					postPalette(false);
 					return;
 				}
@@ -2498,11 +3021,14 @@
 				return;
 			}
 			state = clonePalette(defaults);
-			typo = clonePalette(typoDefaults);
-			syncUIFromState();
+			typo = cloneTypoState(typoDefaults);
+			sectionColors = normalizeSectionColors({});
+			syncPaletteUI();
+			syncTypographyUI();
+			syncSectionColorsUI();
 			applyToRoot(state);
-			applyTypographyToRoot(typo);
-			renderFontsUI();
+			applyTypography(typo);
+			applySectionColors();
 			postPalette(true);
 		});
 
@@ -2533,8 +3059,12 @@
 			setOpen(false);
 		});
 
-		syncUIFromState();
-		renderFontsUI();
+		sectionColors = normalizeSectionColors(data.sectionColors || {});
+		syncPaletteUI();
+		syncTypographyUI();
+		syncSectionColorsUI();
+		applyTypography(typo);
+		applySectionColors();
 		renderPresets();
 	}
 

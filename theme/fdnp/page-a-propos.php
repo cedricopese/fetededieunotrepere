@@ -53,7 +53,7 @@ $steps_count = count( $steps );
 		<div class="shell shell--wide chrono__shell">
 			<header class="chrono__head">
 				<p class="kicker">Chronologie</p>
-				<p class="chrono__counter"><span data-chrono-current>01</span><i>/</i><?php echo esc_html( str_pad( (string) $steps_count, 2, '0', STR_PAD_LEFT ) ); ?></p>
+				<p class="chrono__counter"><span class="chrono__counter-num"><span data-chrono-current>01</span></span><i>/</i><?php echo esc_html( str_pad( (string) $steps_count, 2, '0', STR_PAD_LEFT ) ); ?></p>
 			</header>
 			<div class="chrono__grid">
 				<div class="chrono__year" data-chrono-year aria-hidden="true">1932</div>

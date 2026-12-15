@@ -5958,3 +5958,334 @@ body.admin-bar { --wp-admin-offset: 32px; }
 	.fdnp-dev-btn--small { width: 100%; }
 	.page-default .prose li { font-size: 19px; }
 }
+
+/* ==========================================================================
+   MISE À NIVEAU 1.3.0
+   ========================================================================== */
+
+/* --- Loader : croix chrétienne (barre verticale longue, horizontale plus courte et haute) --- */
+.page-veil__mark {
+	width: 64px;
+	height: 90px;
+}
+.page-veil__bar--v {
+	left: 50%;
+	top: 0;
+	width: 5.2px;
+	height: 100%;
+	margin-left: -2.6px;
+	transform-origin: top center;
+}
+.page-veil__bar--h {
+	left: 10%;
+	top: 32.14%;
+	width: 80%;
+	height: 5.2px;
+	margin-top: -2.6px;
+	margin-left: 0;
+	transform-origin: left center;
+}
+
+/* --- Chronologie repensée : section fixe, groupes en fondu, compteur d'années --- */
+.fdnp-rolly-active .chrono__stage {
+	position: relative !important;
+	top: auto !important;
+}
+.chrono {
+	height: auto;
+	padding: 0;
+	background: var(--sand);
+}
+.chrono__stage {
+	position: relative;
+	top: auto;
+	height: auto;
+	min-height: 0;
+	overflow: hidden;
+	background: var(--sand);
+	color: var(--ink);
+}
+.chrono__shell {
+	height: auto;
+	min-height: clamp(620px, 80vh, 840px);
+	padding-top: clamp(76px, 8vw, 130px);
+	padding-bottom: clamp(56px, 7vw, 110px);
+	justify-content: space-between;
+	gap: clamp(26px, 4vh, 46px);
+}
+.chrono__grid {
+	flex: 1;
+	align-items: center;
+	padding: 12px 0 8px;
+}
+.chrono__steps {
+	position: relative;
+	display: block;
+	min-height: min(46vh, 430px);
+	overflow: visible;
+	width: 100%;
+}
+.chrono__track {
+	position: relative;
+	display: block;
+	width: 100%;
+	min-height: min(46vh, 430px);
+	height: 100%;
+	transform: none !important;
+	will-change: auto;
+}
+.chrono__step {
+	position: absolute;
+	inset: 0;
+	flex: none;
+	width: 100%;
+	max-width: none;
+	opacity: 0;
+	pointer-events: none;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	padding-right: clamp(0px, 4vw, 70px);
+}
+.chrono__step.is-active {
+	opacity: 1;
+	pointer-events: auto;
+}
+.chrono__year {
+	color: var(--ink);
+	transition: color 0.5s var(--ease);
+}
+.chrono__year.is-key {
+	color: var(--flame);
+}
+.chrono__progress {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 28px;
+	padding-top: 20px;
+	padding-bottom: clamp(30px, 4.5vh, 56px);
+	margin-bottom: 0;
+	user-select: none;
+	-webkit-user-select: none;
+}
+.chrono__counter {
+	display: flex;
+	align-items: baseline;
+}
+.chrono__counter-num {
+	display: inline-flex;
+	height: 1em;
+	overflow: hidden;
+	line-height: 1;
+	vertical-align: bottom;
+}
+.chrono__counter-num > span {
+	display: inline-block;
+	line-height: 1;
+	will-change: transform, opacity;
+}
+.chrono__mark.is-active {
+	color: var(--flame);
+}
+.chrono__handle,
+.chrono__handle:hover,
+.chrono__handle:focus-visible,
+.chrono__handle.is-dragging {
+	width: 26px;
+	height: 44px;
+	margin-top: -22px;
+	margin-left: -13px;
+	transform: none;
+}
+.chrono__handle {
+	transition: background-color 0.5s var(--ease), color 0.5s var(--ease);
+}
+
+/* --- Panneau DEV : polices, propriétés avancées, couleurs de sections --- */
+.fdnp-dev-panel {
+	width: min(470px, calc(100vw - 32px));
+	max-height: min(86vh, 880px);
+}
+.fdnp-dev-font-group,
+.fdnp-dev-sc-group {
+	margin-bottom: 8px;
+	border: 1px solid var(--line);
+	background: var(--paper);
+}
+.fdnp-dev-font-group > summary,
+.fdnp-dev-sc-group > summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	padding: 10px 12px;
+	list-style: none;
+	cursor: pointer;
+	font-family: var(--font-body);
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.07em;
+	text-transform: uppercase;
+	line-height: 1.35;
+	color: var(--ink);
+}
+.fdnp-dev-font-group > summary::-webkit-details-marker,
+.fdnp-dev-sc-group > summary::-webkit-details-marker,
+.fdnp-dev-adv > summary::-webkit-details-marker { display: none; }
+.fdnp-dev-font-group > summary::after,
+.fdnp-dev-sc-group > summary::after {
+	content: '+';
+	flex: none;
+	font-family: var(--font-body);
+	font-size: 16px;
+	font-weight: 400;
+	line-height: 1;
+	color: var(--flame);
+}
+.fdnp-dev-font-group[open] > summary::after,
+.fdnp-dev-sc-group[open] > summary::after { content: '−'; }
+.fdnp-dev-font-group[open] > summary,
+.fdnp-dev-sc-group[open] > summary { border-bottom: 1px solid var(--line); }
+.fdnp-dev-font-group > summary > span:first-child,
+.fdnp-dev-sc-group > summary > span:first-child { min-width: 0; }
+.fdnp-dev-font-summary-name {
+	font-family: var(--font-display);
+	font-size: 15px;
+	font-weight: 500;
+	letter-spacing: 0;
+	text-transform: none;
+	color: var(--muted);
+}
+.fdnp-dev-font-summary-sep { color: var(--muted); }
+.fdnp-dev-font-body { padding: 12px; }
+.fdnp-dev-adv {
+	margin-top: 12px;
+	padding-top: 8px;
+	border-top: 1px solid var(--line);
+}
+.fdnp-dev-adv > summary {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 4px 0;
+	list-style: none;
+	cursor: pointer;
+	font-family: var(--font-body);
+	font-size: 10px;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+.fdnp-dev-adv > summary::after { content: '+'; font-size: 14px; font-weight: 400; color: var(--flame); }
+.fdnp-dev-adv[open] > summary::after { content: '−'; }
+.fdnp-dev-adv-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 10px;
+	margin-top: 8px;
+}
+.fdnp-dev-field,
+.fdnp-dev-sc-field {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+.fdnp-dev-field label,
+.fdnp-dev-sc-field label {
+	font-family: var(--font-body);
+	font-size: 9px;
+	font-weight: 600;
+	letter-spacing: 0.09em;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+.fdnp-dev-inputwrap {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	padding: 0 6px;
+	border: 1px solid var(--line-strong);
+	background: var(--cream);
+	transition: border-color 0.35s var(--ease);
+}
+.fdnp-dev-inputwrap:focus-within { border-color: var(--flame); }
+.fdnp-dev-panel input.fdnp-dev-advnum {
+	flex: 1;
+	width: 100% !important;
+	min-width: 0;
+	border: 0 !important;
+	padding: 7px 0 !important;
+	background: transparent;
+	font-family: var(--font-body) !important;
+	font-size: 12px !important;
+	text-align: left;
+}
+.fdnp-dev-inputwrap i {
+	font-family: var(--font-body);
+	font-size: 10px;
+	font-style: normal;
+	color: var(--muted);
+}
+.fdnp-dev-panel select.fdnp-dev-advselect,
+.fdnp-dev-panel select.fdnp-dev-sc-select {
+	width: 100%;
+	min-width: 0;
+	border: 1px solid var(--line-strong);
+	border-radius: 0;
+	background: var(--cream);
+	padding: 7px 8px;
+	font-family: var(--font-body);
+	font-size: 12px;
+	font-weight: 400;
+	line-height: 1.25;
+	color: var(--ink);
+	outline: none;
+	appearance: auto;
+	cursor: pointer;
+	transition: border-color 0.35s var(--ease);
+}
+.fdnp-dev-panel select.fdnp-dev-advselect:focus,
+.fdnp-dev-panel select.fdnp-dev-sc-select:focus { border-color: var(--flame); }
+.fdnp-dev-sc-fields {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 10px;
+	padding: 12px;
+}
+
+/* --- Adaptations mobile & mouvement réduit 1.3.0 --- */
+@media (max-width: 760px) {
+	.chrono { height: auto; }
+	.chrono__stage { position: relative; height: auto; }
+	.chrono__shell {
+		width: calc(100% - 36px);
+		min-height: 0;
+		padding: 70px 0 62px;
+		gap: 24px;
+	}
+	.chrono__grid {
+		grid-template-columns: 1fr;
+		gap: 14px;
+		align-content: start;
+	}
+	.chrono__steps,
+	.chrono__track { min-height: 340px; height: 340px; }
+	.chrono__step { inset: 0; padding-right: 0; }
+	.chrono__progress { padding-top: 16px; padding-bottom: 34px; }
+	.fdnp-dev-sc-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+	.fdnp-dev-adv-grid,
+	.fdnp-dev-sc-fields { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.chrono { height: auto; }
+	.chrono__stage { position: relative !important; height: auto; }
+	.chrono__track { display: block; transform: none !important; }
+	.chrono__step { position: absolute; inset: 0; flex: none; width: 100%; opacity: 0; margin-bottom: 0; padding-right: 0; }
+	.chrono__step.is-active { opacity: 1; }
+	.chrono__progress { display: flex; }
+}

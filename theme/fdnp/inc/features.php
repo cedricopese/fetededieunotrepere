@@ -289,27 +289,137 @@ function fdnp_palette_css( $palette ) {
 }
 
 /* ==========================================================================
-   Typographie éditable par élément
+   Typographie éditable par élément (Google Fonts + Fontshare)
    ========================================================================== */
 
 /**
- * Polices disponibles dans l’éditeur DEV (chargées par Google Fonts).
+ * Catalogue complet des polices (Google Fonts + Fontshare).
  *
  * @return array
  */
-function fdnp_font_options() {
+function fdnp_font_catalog() {
+	static $catalog = null;
+	if ( null === $catalog ) {
+		$file = get_template_directory() . '/assets/data/fonts-catalog.json';
+		$data = array();
+		if ( file_exists( $file ) ) {
+			$decoded = json_decode( (string) file_get_contents( $file ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+			if ( is_array( $decoded ) ) {
+				$data = $decoded;
+			}
+		}
+		$catalog = array(
+			'google'    => isset( $data['google'] ) && is_array( $data['google'] ) ? $data['google'] : array(),
+			'fontshare' => isset( $data['fontshare'] ) && is_array( $data['fontshare'] ) ? $data['fontshare'] : array(),
+		);
+	}
+	return $catalog;
+}
+
+/**
+ * Identifiants valides des familles de polices.
+ *
+ * @return array
+ */
+function fdnp_font_valid_ids() {
+	static $valid = null;
+	if ( null === $valid ) {
+		$catalog = fdnp_font_catalog();
+		$valid   = array();
+		foreach ( array_keys( $catalog['google'] ) as $name ) {
+			$valid[ 'g:' . $name ] = true;
+		}
+		foreach ( array_keys( $catalog['fontshare'] ) as $name ) {
+			$valid[ 'f:' . $name ] = true;
+		}
+	}
+	return $valid;
+}
+
+/**
+ * Normalise un identifiant de police (compatibilité anciennes valeurs sans préfixe).
+ *
+ * @param string $id Identifiant ou nom.
+ * @return string
+ */
+function fdnp_normalize_font_id( $id ) {
+	$id = trim( (string) $id );
+	if ( '' === $id ) {
+		return '';
+	}
+	if ( false === strpos( $id, ':' ) ) {
+		$id = 'g:' . $id;
+	}
+	$valid = fdnp_font_valid_ids();
+	return isset( $valid[ $id ] ) ? $id : '';
+}
+
+/**
+ * Pile CSS de repli pour une famille.
+ *
+ * @param string $id Identifiant (g:Nom ou f:Nom).
+ * @return string
+ */
+function fdnp_font_stack( $id ) {
+	$id = fdnp_normalize_font_id( $id );
+	if ( '' === $id ) {
+		return '"Poppins", system-ui, -apple-system, "Segoe UI", sans-serif';
+	}
+	list( $provider, $name ) = explode( ':', $id, 2 );
+	$catalog = fdnp_font_catalog();
+	$cat     = 'sans';
+	if ( 'g' === $provider && isset( $catalog['google'][ $name ] ) ) {
+		$cat = $catalog['google'][ $name ]['cat'];
+	} elseif ( 'f' === $provider && isset( $catalog['fontshare'][ $name ] ) ) {
+		$cat = $catalog['fontshare'][ $name ]['cat'];
+	}
+	$fallbacks = array(
+		'serif'      => 'Georgia, "Times New Roman", serif',
+		'sans'       => 'system-ui, -apple-system, "Segoe UI", sans-serif',
+		'display'    => 'Georgia, "Times New Roman", serif',
+		'handwriting'=> 'cursive',
+		'mono'       => 'Consolas, "Courier New", monospace',
+	);
+	$fallback = isset( $fallbacks[ $cat ] ) ? $fallbacks[ $cat ] : $fallbacks['sans'];
+	return '"' . addcslashes( $name, '"\\' ) . '", ' . $fallback;
+}
+
+/**
+ * URL de la feuille de style d’une famille (Google Fonts ou Fontshare).
+ *
+ * @param string $id Identifiant.
+ * @return string
+ */
+function fdnp_font_url( $id ) {
+	$id = fdnp_normalize_font_id( $id );
+	if ( '' === $id ) {
+		return '';
+	}
+	list( $provider, $name ) = explode( ':', $id, 2 );
+	$catalog = fdnp_font_catalog();
+	if ( 'g' === $provider && isset( $catalog['google'][ $name ] ) ) {
+		$entry = $catalog['google'][ $name ];
+		return 'https://fonts.googleapis.com/css2?family=' . str_replace( '%20', '+', rawurlencode( $name ) ) . ':' . $entry['v'] . '&display=swap';
+	}
+	if ( 'f' === $provider && isset( $catalog['fontshare'][ $name ] ) ) {
+		$entry = $catalog['fontshare'][ $name ];
+		return 'https://api.fontshare.com/v2/css?f[]=' . rawurlencode( $entry['slug'] ) . '@' . $entry['w'] . '&display=swap';
+	}
+	return '';
+}
+
+/**
+ * Valeurs avancées par défaut (vides = automatique / style du thème).
+ *
+ * @return array
+ */
+function fdnp_default_typography_advanced() {
 	return array(
-		'EB Garamond'        => array( 'label' => 'EB Garamond', 'stack' => '"EB Garamond", Georgia, "Times New Roman", serif' ),
-		'Cormorant Garamond' => array( 'label' => 'Cormorant Garamond', 'stack' => '"Cormorant Garamond", Georgia, "Times New Roman", serif' ),
-		'Playfair Display'   => array( 'label' => 'Playfair Display', 'stack' => '"Playfair Display", Georgia, "Times New Roman", serif' ),
-		'Libre Baskerville'  => array( 'label' => 'Libre Baskerville', 'stack' => '"Libre Baskerville", Georgia, "Times New Roman", serif' ),
-		'Lora'               => array( 'label' => 'Lora', 'stack' => '"Lora", Georgia, "Times New Roman", serif' ),
-		'Marcellus'          => array( 'label' => 'Marcellus', 'stack' => '"Marcellus", Georgia, "Times New Roman", serif' ),
-		'Poppins'            => array( 'label' => 'Poppins', 'stack' => '"Poppins", system-ui, -apple-system, "Segoe UI", sans-serif' ),
-		'DM Sans'            => array( 'label' => 'DM Sans', 'stack' => '"DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif' ),
-		'Inter'              => array( 'label' => 'Inter', 'stack' => '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif' ),
-		'Jost'               => array( 'label' => 'Jost', 'stack' => '"Jost", system-ui, -apple-system, "Segoe UI", sans-serif' ),
-		'Montserrat'         => array( 'label' => 'Montserrat', 'stack' => '"Montserrat", system-ui, -apple-system, "Segoe UI", sans-serif' ),
+		'size'       => '',
+		'weight'     => '',
+		'lineHeight' => '',
+		'variant'    => '',
+		'style'      => '',
 	);
 }
 
@@ -319,13 +429,14 @@ function fdnp_font_options() {
  * @return array
  */
 function fdnp_default_typography() {
+	$base = fdnp_default_typography_advanced();
 	return array(
-		'display' => 'EB Garamond',
-		'body'    => 'Poppins',
-		'letter'  => 'Poppins',
-		'quote'   => 'EB Garamond',
-		'button'  => 'EB Garamond',
-		'menu'    => 'EB Garamond',
+		'display' => array_merge( $base, array( 'family' => 'g:EB Garamond' ) ),
+		'body'    => array_merge( $base, array( 'family' => 'g:Poppins' ) ),
+		'letter'  => array_merge( $base, array( 'family' => 'g:Poppins' ) ),
+		'quote'   => array_merge( $base, array( 'family' => 'g:EB Garamond' ) ),
+		'button'  => array_merge( $base, array( 'family' => 'g:EB Garamond' ) ),
+		'menu'    => array_merge( $base, array( 'family' => 'g:EB Garamond' ) ),
 	);
 }
 
@@ -346,21 +457,68 @@ function fdnp_typography_labels() {
 }
 
 /**
+ * Sélecteurs CSS ciblés par groupe pour les propriétés avancées.
+ *
+ * @return array
+ */
+function fdnp_typography_rules() {
+	return array(
+		'display' => '.display, h1, h2, h3, h4, h5, h6, .chiffre__num, .chrono__year, .toc-part__num, .chiffre--range .chiffre__num i',
+		'body'    => '.lead, .kicker, .section-head__lead, .hero__lead, .site-foot__statement, .acc__content p, .toc-part__intro p:not(.kicker), .years__intro, .manifeste__cols p, .apropos-intro__text p, .apropos-sources__text p, .chrono__step > p:not(.chrono__span), .mission__text, .faq__aside-note, .letter-side__note, .letter-card__excerpt, .doc-row__excerpt, .site-foot__small, .site-foot__download-note, .site-foot__edition, .site-foot__bottom, .site-menu__desc, .site-menu__cite, .site-menu__parts a, .search-line input, .newsletter-form input, .site-foot__newsletter-head p, .perso-card__role, .letter-next__link .kicker, .archive-body__count, .letter-row__year, .p, p',
+		'letter'  => '.letter-body, .letter-body p, .letter-body li, .letter-body h2, .letter-body h3, .letter-body h4, .letter-body ol.recueil-notes, .letter-body ol.recueil-notes li',
+		'quote'   => '.letter-body .citation, .letter-body blockquote, .letter-body blockquote p, .letter-body q, .letter-intro, .quote-block p, .mission__quote blockquote, .site-menu__quote',
+		'button'  => '.btn, .chip, .filter-btn, .pagination a, .pagination .current, .letter-next__link, .letter-next__title, .letter-next__link .kicker',
+		'menu'    => '.site-menu__label, .site-menu__link, .site-menu__num, .site-menu__desc, .site-menu__cite, .site-menu__parts a, .site-menu__parts span, .menu-toggle__label, .brand__name, .site-head__note',
+	);
+}
+
+/**
  * Nettoie une typographie reçue.
  *
  * @param mixed $data Données.
  * @return array
  */
 function fdnp_sanitize_typography( $data ) {
-	$options  = fdnp_font_options();
 	$defaults = fdnp_default_typography();
 	$out      = array();
 	if ( ! is_array( $data ) ) {
 		$data = array();
 	}
+	$variants = array( '', 'normal', 'small-caps', 'all-small-caps', 'unicase', 'titling-caps', 'oldstyle-nums', 'lining-nums' );
+	$styles   = array( '', 'normal', 'italic', 'oblique' );
 	foreach ( $defaults as $key => $default ) {
-		$candidate  = isset( $data[ $key ] ) ? (string) $data[ $key ] : $default;
-		$out[ $key ] = isset( $options[ $candidate ] ) ? $candidate : $default;
+		$raw = isset( $data[ $key ] ) ? $data[ $key ] : array();
+		if ( is_string( $raw ) ) {
+			$raw = array( 'family' => $raw );
+		}
+		if ( ! is_array( $raw ) ) {
+			$raw = array();
+		}
+		$family = isset( $raw['family'] ) ? fdnp_normalize_font_id( $raw['family'] ) : '';
+		if ( '' === $family ) {
+			$family = $default['family'];
+		}
+		$size = isset( $raw['size'] ) ? preg_replace( '/[^0-9.]/', '', (string) $raw['size'] ) : '';
+		if ( '' !== $size ) {
+			$size_num = (float) $size;
+			$size     = ( $size_num >= 4 && $size_num <= 400 ) ? rtrim( rtrim( number_format( $size_num, 2, '.', '' ), '0' ), '.' ) : '';
+		}
+		$weight = isset( $raw['weight'] ) && '' !== $raw['weight'] ? (int) $raw['weight'] : 0;
+		$weight = ( $weight >= 100 && $weight <= 900 && 0 === $weight % 100 ) ? (string) $weight : '';
+		$lh     = isset( $raw['lineHeight'] ) ? (float) $raw['lineHeight'] : 0;
+		$lh     = ( $lh >= 0.5 && $lh <= 3 ) ? rtrim( rtrim( number_format( $lh, 3, '.', '' ), '0' ), '.' ) : '';
+		$variant = isset( $raw['variant'] ) ? (string) $raw['variant'] : '';
+		$variant = in_array( $variant, $variants, true ) ? $variant : '';
+		$style   = isset( $raw['style'] ) ? (string) $raw['style'] : '';
+		$style   = in_array( $style, $styles, true ) ? $style : '';
+		$out[ $key ] = array(
+			'family'     => $family,
+			'size'       => $size,
+			'weight'     => $weight,
+			'lineHeight' => $lh,
+			'variant'    => $variant,
+			'style'      => $style,
+		);
 	}
 	return $out;
 }
@@ -382,22 +540,58 @@ function fdnp_get_typography() {
  * @return string
  */
 function fdnp_typography_css( $typography ) {
-	$options = fdnp_font_options();
 	$defaults = fdnp_default_typography();
-	$rules   = array();
+	$rules    = array();
 	foreach ( $defaults as $key => $default ) {
-		$font = isset( $typography[ $key ] ) && isset( $options[ $typography[ $key ] ] ) ? $typography[ $key ] : $default;
-		$rules[] = '--font-' . $key . ':' . $options[ $font ]['stack'];
+		$family  = isset( $typography[ $key ]['family'] ) ? $typography[ $key ]['family'] : $default['family'];
+		$rules[] = '--font-' . $key . ':' . fdnp_font_stack( $family );
 	}
 	return ':root{' . implode( ';', $rules ) . ';}';
 }
 
+/**
+ * CSS des propriétés typographiques avancées (taille, graisse, interlignage, variante, style).
+ *
+ * @param array $typography Typographie.
+ * @return string
+ */
+function fdnp_typography_override_css( $typography ) {
+	$rules_map = fdnp_typography_rules();
+	$css       = '';
+	foreach ( $rules_map as $key => $selectors ) {
+		if ( ! isset( $typography[ $key ] ) || ! is_array( $typography[ $key ] ) ) {
+			continue;
+		}
+		$item  = $typography[ $key ];
+		$decls = array();
+		if ( ! empty( $item['size'] ) ) {
+			$decls[] = 'font-size:' . $item['size'] . 'px !important';
+		}
+		if ( ! empty( $item['weight'] ) ) {
+			$decls[] = 'font-weight:' . $item['weight'] . ' !important';
+		}
+		if ( ! empty( $item['lineHeight'] ) ) {
+			$decls[] = 'line-height:' . $item['lineHeight'] . ' !important';
+		}
+		if ( ! empty( $item['variant'] ) ) {
+			$decls[] = 'font-variant:' . $item['variant'] . ' !important';
+		}
+		if ( ! empty( $item['style'] ) ) {
+			$decls[] = 'font-style:' . $item['style'] . ' !important';
+		}
+		if ( $decls ) {
+			$css .= $selectors . '{' . implode( ';', $decls ) . '}';
+		}
+	}
+	return $css;
+}
+
 /* ==========================================================================
-   Presets de palette
+   Presets de réglages (palette + typographie + couleurs de sections)
    ========================================================================== */
 
 /**
- * Presets de couleurs enregistrés.
+ * Presets enregistrés.
  *
  * @return array
  */
@@ -429,18 +623,19 @@ function fdnp_sanitize_palette_input( $raw ) {
 }
 
 /**
- * Injecte les variables de palette et de typographie dans le head public.
+ * Injecte les variables de palette, de typographie et les surcharges typographiques.
  */
 function fdnp_print_palette_vars() {
 	$palette = fdnp_get_palette();
 	$typo    = fdnp_get_typography();
 	echo "<style id=\"fdnp-palette-vars\">" . fdnp_palette_css( $palette ) . fdnp_typography_css( $typo ) . "</style>\n"; // phpcs:ignore WordPress.Security.EscapeOutput
+	echo "<style id=\"fdnp-typo-overrides\">" . fdnp_typography_override_css( $typo ) . "</style>\n"; // phpcs:ignore WordPress.Security.EscapeOutput
 }
 add_action( 'wp_head', 'fdnp_print_palette_vars', 100 );
 
 /**
- * Enregistre la palette, la typographie et les presets depuis l’éditeur en direct
- * (AJAX, administrateurs uniquement).
+ * Enregistre les réglages (palette, typographie, couleurs de sections) et les presets
+ * depuis l’éditeur en direct (AJAX, administrateurs uniquement).
  */
 function fdnp_ajax_save_palette() {
 	if ( ! check_ajax_referer( 'fdnp_palette', 'nonce', false ) ) {
@@ -453,30 +648,37 @@ function fdnp_ajax_save_palette() {
 	$typo_defaults = fdnp_default_typography();
 	$preset_action = isset( $_POST['preset_action'] ) ? sanitize_key( wp_unslash( $_POST['preset_action'] ) ) : '';
 
-	// Enregistrement d’un preset de couleurs.
+	// Enregistrement d’un preset complet (couleurs + typographie + couleurs de sections).
 	if ( 'save' === $preset_action ) {
 		$name = isset( $_POST['preset_name'] ) ? sanitize_text_field( wp_unslash( $_POST['preset_name'] ) ) : '';
 		if ( '' === trim( $name ) ) {
 			wp_send_json_error( array( 'message' => 'Donnez un nom au preset.' ), 400 );
 		}
-		$name    = mb_substr( trim( $name ), 0, 60 );
-		$palette = fdnp_sanitize_palette_input( isset( $_POST['palette'] ) ? $_POST['palette'] : '' );
-		$presets = fdnp_get_palette_presets();
-		$found   = false;
+		$name      = mb_substr( trim( $name ), 0, 60 );
+		$palette   = fdnp_sanitize_palette_input( isset( $_POST['palette'] ) ? $_POST['palette'] : '' );
+		$typo_data = isset( $_POST['typography'] ) ? json_decode( wp_unslash( $_POST['typography'] ), true ) : array();
+		$typo      = fdnp_sanitize_typography( $typo_data );
+		$sections  = fdnp_sanitize_section_colors( isset( $_POST['section_colors'] ) ? $_POST['section_colors'] : array() );
+		$presets   = fdnp_get_palette_presets();
+		$found     = false;
 		foreach ( $presets as $index => $preset ) {
 			if ( isset( $preset['name'] ) && mb_strtolower( $preset['name'] ) === mb_strtolower( $name ) ) {
-				$presets[ $index ]['palette'] = $palette;
-				$presets[ $index ]['updated'] = time();
+				$presets[ $index ]['palette']       = $palette;
+				$presets[ $index ]['typography']    = $typo;
+				$presets[ $index ]['sectionColors'] = $sections;
+				$presets[ $index ]['updated']       = time();
 				$found = true;
 				break;
 			}
 		}
 		if ( ! $found ) {
 			$presets[] = array(
-				'id'      => 'p_' . substr( md5( $name . '|' . microtime( true ) ), 0, 10 ),
-				'name'    => $name,
-				'palette' => $palette,
-				'updated' => time(),
+				'id'            => 'p_' . substr( md5( $name . '|' . microtime( true ) ), 0, 10 ),
+				'name'          => $name,
+				'palette'       => $palette,
+				'typography'    => $typo,
+				'sectionColors' => $sections,
+				'updated'       => time(),
 			);
 		}
 		if ( count( $presets ) > 40 ) {
@@ -511,39 +713,45 @@ function fdnp_ajax_save_palette() {
 		);
 	}
 
-	// Réinitialisation : on supprime les options pour revenir aux réglages usine.
+	// Réinitialisation complète : palette, typographie et couleurs de sections.
 	if ( ! empty( $_POST['reset'] ) ) {
 		delete_option( 'fdnp_palette' );
 		delete_option( 'fdnp_typography' );
+		delete_option( 'fdnp_section_colors' );
 		wp_send_json_success(
 			array(
-				'palette'    => $defaults,
-				'typography' => $typo_defaults,
-				'presets'    => fdnp_get_palette_presets(),
-				'css'        => fdnp_palette_css( $defaults ) . fdnp_typography_css( $typo_defaults ),
-				'reset'      => true,
-				'message'    => 'Réglages d’origine restaurés.',
+				'palette'       => $defaults,
+				'typography'    => $typo_defaults,
+				'sectionColors' => array(),
+				'presets'       => fdnp_get_palette_presets(),
+				'message'       => 'Réglages d’origine restaurés.',
 			)
 		);
 	}
 
-	// Enregistrement des réglages (palette + typographie).
+	// Enregistrement des réglages actifs.
 	$palette = fdnp_sanitize_palette_input( isset( $_POST['palette'] ) ? $_POST['palette'] : '' );
 	update_option( 'fdnp_palette', $palette, false );
 	if ( isset( $_POST['typography'] ) ) {
-		$typo_data  = json_decode( wp_unslash( $_POST['typography'] ), true );
+		$typo_data = json_decode( wp_unslash( $_POST['typography'] ), true );
 		$typography = fdnp_sanitize_typography( $typo_data );
 		update_option( 'fdnp_typography', $typography, false );
 	} else {
 		$typography = fdnp_get_typography();
 	}
+	if ( isset( $_POST['section_colors'] ) ) {
+		$section_colors = fdnp_sanitize_section_colors( wp_unslash( $_POST['section_colors'] ) );
+		update_option( 'fdnp_section_colors', $section_colors, false );
+	} else {
+		$section_colors = fdnp_get_section_colors();
+	}
 	wp_send_json_success(
 		array(
-			'palette'    => $palette,
-			'typography' => $typography,
-			'presets'    => fdnp_get_palette_presets(),
-			'css'        => fdnp_palette_css( $palette ) . fdnp_typography_css( $typography ),
-			'message'    => 'Réglages enregistrés.',
+			'palette'       => $palette,
+			'typography'    => $typography,
+			'sectionColors' => $section_colors,
+			'presets'       => fdnp_get_palette_presets(),
+			'message'       => 'Réglages enregistrés.',
 		)
 	);
 }

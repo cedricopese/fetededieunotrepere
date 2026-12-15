@@ -1,42 +1,36 @@
 # FDNP — Fête de Dieu Notre Père
 
-Thème WordPress éditorial et documentaire pour le recueil **Fête de Dieu Notre Père** (version 1.2.0).
+Thème WordPress éditorial et documentaire pour le recueil **Fête de Dieu Notre Père** (version 1.3.0).
 
 ## Parti pris
 
-- **Typographies par élément** : EB Garamond et Poppins par défaut, avec 11 polices disponibles et un réglage indépendant pour les titres, les textes d’interface, les lettres, les citations, les boutons et le menu.
-- **Palette** : 12 couleurs modifiables en direct par sliders en pourcentage ou saisie hexadécimale, presets enregistrables et réinitialisation aux réglages usine.
-- **Mouvement** : GSAP, Rolly sur toutes les pages bureau (avec sticky émulé), Splide, Three.js sur l’accueil, bandeau déroulant physique draggable.
+- **Typographies** : catalogue complet Google Fonts (1961 familles) et Fontshare (100 familles) ; réglage par groupe d’éléments (titres, textes, lettres, citations, boutons, menu) avec propriétés avancées masquées dans chaque groupe : taille, graisse, interlignage, variante, style.
+- **Couleurs** : palette de 12 couleurs modifiable par sliders en pourcentage ou saisie directe (pourcentage / hexadécimal) ; couleurs indépendantes par section pour chaque page et sections communes (navigation, menu, pied de page, loader/scrollbar), toutes référencées sur les variables de la palette pour rester dynamiques.
+- **Presets complets** : enregistrement et réapplication de tous les réglages (palette + typographie + couleurs de sections).
 - **Aucune ombre, aucun halo, aucun dégradé** sur les éléments d’interface.
 
 ## Fonctionnalités
 
-- **Accueil** : hero avec carte 3D Deus Abba dans un cadre blanc, rayons pointillés/tiretés animés dans tout le hero, manifeste, chiffres, carrousel des parties, textes pour commencer, citation, téléchargement du recueil.
-- **Loader** : croix en deux barres animée (verticale puis horizontale à l’entrée, verticale puis horizontale à la sortie) ; même animation sur le logo de l’en-tête et à l’apparition du logo du pied de page.
-- **Menu plein écran** : ouverture et fermeture animées, sans bordure superflue.
-- **Sommaire** : filtre instantané, catégories par année, classement par partie et chapitre.
-- **Personnages** : 39 fiches installées à l’activation, liens automatiques vers les fiches dans les contenus.
-- **À propos** : chronologie scrollytelling horizontale avec poignée déplaçable et apparition séquentielle des chiffres et des titres.
-- **Lettres** : texte en Poppins, mise en page magazine, citations en EB Garamond, notes compactes, notice collante.
-- **FAQ** : accordéons animés.
-- **Pied de page** : bandeau défilant draggable avec icône main, navigation, partage (e-mail, WhatsApp, Facebook), téléchargement du recueil PDF, newsletter, liens légaux.
-- **Pages légales** : Mentions légales et Politique de confidentialité créées automatiquement.
-- **Mode maintenance** et **éditeur DEV** (palette, presets, typographie) réservés aux administrateurs.
-- **Barre de navigation** plus grande, escamotable au scroll, aux couleurs du menu ouvert ; barre de défilement personnalisée au premier plan.
+- **Accueil** : carte 3D Deus Abba dans un cadre blanc avec zoom léger au centre, rayons pointillés/tiretés en rotation horaire lente, rectangle arrière et textes en couleurs inversées ; manifeste, chiffres, carrousel, textes pour commencer, citation, téléchargement du recueil.
+- **Loader** : croix chrétienne animée en deux barres (verticale longue, horizontale plus courte et haute), pause de 0,33 s, sortie inversée ; même animation sur le logo de l’en-tête et du pied de page.
+- **Navigation** : barre escamotable au scroll, révélée après 140 px de remontée, aux couleurs du menu ouvert ; menu plein écran avec fermeture animée.
+- **Rolly** sur toutes les pages bureau avec sticky émulé ; barre de défilement personnalisée dont la poignée atteint le bas de page.
+- **Chronologie** : section fixe sans secousses, compteur d’années continu de 1932 à 2024 (dates clés en couleur accent), pagination animée, groupes de texte en fondu avec animations indépendantes, curseur physique (accélération/décélération lentes, lancer), molette sur la barre pour faire défiler la chronologie sans déplacer la page.
+- **Bandeau déroulant** : icône main, glisser-lancer physique dans le bon sens.
+- **Lettres** : Poppins, mise en page magazine, citations EB Garamond, notes compactes et grasses, notice collante.
+- **Contenus** : 39 fiches Personnages liées automatiquement, FAQ, pages légales, téléchargement PDF, newsletter, mode maintenance, éditeur DEV.
 
 ## Installation
 
-1. Téléverser `fdnp-theme-1.2.0.zip` dans **Apparence → Thèmes → Ajouter → Téléverser un thème**, puis activer.
-2. À l’activation ou à la mise à jour, le thème crée ou complète les catégories Années, les fiches Personnages, les pages (dont les pages légales) et le menu principal sans écraser les contenus existants.
+1. Téléverser `fdnp-theme-1.3.0.zip` dans **Apparence → Thèmes → Ajouter → Téléverser un thème**, puis activer.
 
 ## Personnalisation
 
-- Palette, presets de couleurs et polices par élément : bouton **DEV · Réglages** en bas à droite du site public lorsqu’on est connecté en administrateur, ou **Réglages → FDNP** pour le mode maintenance et la réinitialisation de la palette.
-- Photos des personnages : champ `_fdnp_photo` ou image mise en avant.
-- Téléchargement du recueil : option `fdnp_recueil_pdf` ou filtre `fdnp_recueil_pdf_url`.
+- Bouton **DEV · Réglages** en bas à droite du site public pour les administrateurs connectés : presets complets, palette, couleurs par section selon la page courante, typographie avancée par élément.
+- **Réglages → FDNP** : mode maintenance et réinitialisation de la palette.
 
 ## Dépendances
 
 - GSAP 3.12.5 (CDN jsDelivr), Three.js 0.149.0 (CDN jsDelivr, accueil uniquement)
 - Rolly.js 0.4.0 et Splide.js 4.1.4 (copiés localement dans `assets/vendor/`)
-- Polices Google Fonts
+- Polices Google Fonts et Fontshare chargées dynamiquement selon les réglages actifs
