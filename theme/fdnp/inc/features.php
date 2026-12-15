@@ -577,3 +577,18 @@ function fdnp_maybe_upgrade_content() {
 	update_option( 'fdnp_content_version', 2, false );
 }
 add_action( 'init', 'fdnp_maybe_upgrade_content', 30 );
+
+/**
+ * Masque la barre d’administration WordPress sur mobile côté public :
+ * la barre de navigation du thème reste ainsi collée au bord supérieur.
+ *
+ * @param bool $show Afficher la barre.
+ * @return bool
+ */
+function fdnp_hide_admin_bar_on_mobile( $show ) {
+	if ( ! is_admin() && function_exists( 'wp_is_mobile' ) && wp_is_mobile() ) {
+		return false;
+	}
+	return $show;
+}
+add_filter( 'show_admin_bar', 'fdnp_hide_admin_bar_on_mobile', 20 );

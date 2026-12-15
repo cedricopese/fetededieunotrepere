@@ -496,12 +496,18 @@
 
 		window.fdnpRollyChange = update;
 
-		// Toujours actif : en mode Rolly natif, le scroll réel du document reste la source.
+		// Hors Rolly : le scroll natif pilote la poignée. Avec Rolly, seul le callback
+		// Rolly (valeur lissée) la pilote, pour éviter toute oscillation de position.
 		window.addEventListener('scroll', function () {
+			if (rollyInstance) {
+				return;
+			}
 			if (!ticking) {
 				ticking = true;
 				window.requestAnimationFrame(function () {
-					updateNative();
+					if (!rollyInstance) {
+						updateNative();
+					}
 					ticking = false;
 				});
 			}
@@ -1280,7 +1286,206 @@
 	}
 
 	/* --------------------------------------------------------------
-	   Carte 3D Three.js : icône Deus Abba
+	   Rayons pointillés animés dans tout le hero (Canvas 2D)
+	   -------------------------------------------------------------- */
+	function initHeroRays() {
+		if (!isFront) {
+			return;
+		}
+		var hero = doc.querySelector('.hero');
+		var canvas = hero ? hero.querySelector('.hero__rays') : null;
+		if (!hero || !canvas || !canvas.getContext) {
+			return;
+		}
+		var ctx = canvas.getContext('2d');
+		if (!ctx) {
+			return;
+		}
+		var frame = hero.querySelector('[data-icon-3d]') || hero.querySelector('.hero__frame');
+		var heroW = 0;
+		var heroH = 0;
+		var dpr = 1;
+		var rayColors = [];
+
+		function readColors() {
+			var cs = getComputedStyle(root);
+			var v = function (name, fallback) {
+				var x = cs.getPropertyValue(name).trim();
+				return x || fallback;
+			};
+			rayColors = [
+				v('--flame', '#dd4a2e'),
+				v('--saffron', '#e9b23c'),
+				v('--saffron-deep', '#c58d1b'),
+				v('--flame', '#dd4a2e'),
+				v('--saffron', '#e9b23c')
+			];
+		}
+		readColors();
+		window.fdnpRefreshRays = readColors;
+
+		var rays = [];
+		var count = 26;
+		var types = ['dots', 'dashes', 'mixed', 'dashes', 'dots', 'mixed'];
+		var jitter = [0.00, 0.035, -0.028, 0.012, -0.04, 0.024, -0.012, 0.045, -0.02, 0.018, -0.035, 0.03];
+		for (var i = 0; i < count; i++) {
+			var type = types[i % types.length];
+			var base = (i / count) * Math.PI * 2;
+			var color = rayColors[i % rayColors.length];
+			if (type === 'dots') {
+				rays.push({
+					angle: base + jitter[i % jitter.length],
+					type: type,
+					color: color,
+					alpha: 0.5 + (i % 3) * 0.055,
+					width: 6.5 + (i % 2) * 1.6,
+					gap: 24 + (i % 4) * 4,
+					speed: 16 + (i % 5) * 4.6,
+					phase: i * 0.73,
+					len: 0.88 + (i % 3) * 0.06,
+					wobble: 0.012 + (i % 3) * 0.003
+				});
+			} else if (type === 'dashes') {
+				rays.push({
+					angle: base + jitter[(i + 3) % jitter.length],
+					type: type,
+					color: color,
+					alpha: 0.46 + (i % 3) * 0.05,
+					width: 2.4 + (i % 3) * 0.5,
+					dash: 18 + (i % 4) * 7,
+					gap: 16 + (i % 3) * 5,
+					speed: 22 + (i % 4) * 6.5,
+					phase: i * 0.91,
+					len: 0.84 + (i % 4) * 0.045,
+					wobble: 0.01 + (i % 3) * 0.003
+				});
+			} else {
+				rays.push({
+					angle: base + jitter[(i + 6) % jitter.length],
+					type: type,
+					color: color,
+					alpha: 0.42 + (i % 3) * 0.05,
+					width: 2.8 + (i % 2) * 0.7,
+					dash: 20 + (i % 3) * 6,
+					gap: 14 + (i % 2) * 4,
+					dotGap: 18 + (i % 3) * 4,
+					speed: 20 + (i % 5) * 5.2,
+					phase: i * 0.67,
+					len: 0.9 + (i % 3) * 0.05,
+					wobble: 0.009 + (i % 3) * 0.003
+				});
+			}
+		}
+
+		function resizeCanvas() {
+			heroW = hero.clientWidth;
+			heroH = hero.clientHeight;
+			dpr = Math.min(window.devicePixelRatio || 1, 2);
+			canvas.width = Math.max(1, Math.round(heroW * dpr));
+			canvas.height = Math.max(1, Math.round(heroH * dpr));
+		}
+		resizeCanvas();
+		if ('ResizeObserver' in window) {
+			new ResizeObserver(resizeCanvas).observe(hero);
+		} else {
+			window.addEventListener('resize', resizeCanvas);
+		}
+
+		var target = { x: 0, y: 0 };
+		var cur = { x: 0, y: 0, scroll: 0 };
+		var heroVisible = true;
+		if ('IntersectionObserver' in window) {
+			new IntersectionObserver(function (entries) {
+				entries.forEach(function (entry) { heroVisible = entry.isIntersecting; });
+			}, { threshold: 0.01 }).observe(hero);
+		}
+		window.addEventListener('pointermove', function (e) {
+			var r = hero.getBoundingClientRect();
+			if (!r.width || !r.height) {
+				return;
+			}
+			target.x = clamp((e.clientX - (r.left + r.width / 2)) / (r.width * 0.5), -1, 1);
+			target.y = clamp((e.clientY - (r.top + r.height / 2)) / (r.height * 0.5), -1, 1);
+		}, { passive: true });
+
+		function edgeDistance(cx, cy, dx, dy, w, h) {
+			var tx = Math.abs(dx) < 1e-5 ? Infinity : ((dx > 0 ? (w - cx) : cx) / Math.abs(dx));
+			var ty = Math.abs(dy) < 1e-5 ? Infinity : ((dy > 0 ? (h - cy) : cy) / Math.abs(dy));
+			return Math.min(tx, ty);
+		}
+
+		function draw(now) {
+			var t = now * 0.001;
+			var heroRect = hero.getBoundingClientRect();
+			var fr = frame ? frame.getBoundingClientRect() : null;
+			var cx = fr && fr.width > 10 ? (fr.left - heroRect.left + fr.width / 2) : heroW * 0.76;
+			var cy = fr && fr.height > 10 ? (fr.top - heroRect.top + fr.height / 2) : heroH * 0.5;
+			ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+			ctx.clearRect(0, 0, heroW, heroH);
+			var rot = cur.x * 0.04 + cur.y * 0.014;
+			for (var k = 0; k < rays.length; k++) {
+				var r = rays[k];
+				var ang = r.angle + rot + Math.sin(t * 0.22 + r.phase) * r.wobble;
+				var dx = Math.cos(ang);
+				var dy = Math.sin(ang);
+				var edge = edgeDistance(cx, cy, dx, dy, heroW, heroH);
+				if (edge < 40) {
+					continue;
+				}
+				var breathe = 0.91 + 0.09 * Math.sin(t * (0.62 + (k % 3) * 0.13) + r.phase * 1.7);
+				var len = edge * r.len * breathe;
+				ctx.save();
+				ctx.translate(cx, cy);
+				ctx.rotate(ang);
+				ctx.globalAlpha = r.alpha * (0.82 + 0.18 * Math.sin(t * 0.9 + r.phase * 1.3 + cur.x * 2));
+				ctx.strokeStyle = r.color;
+				ctx.lineWidth = r.width;
+				ctx.lineCap = 'round';
+				ctx.beginPath();
+				ctx.moveTo(14, 0);
+				ctx.lineTo(len, 0);
+				if (r.type === 'dots') {
+					ctx.setLineDash([0.01, r.gap]);
+					ctx.lineDashOffset = -((t * r.speed + r.phase * r.gap) % r.gap);
+				} else if (r.type === 'dashes') {
+					var period = r.dash + r.gap;
+					ctx.setLineDash([r.dash, r.gap]);
+					ctx.lineDashOffset = -((t * r.speed + r.phase * period) % period);
+				} else {
+					var periodM = r.dash + r.gap + 0.01 + r.dotGap;
+					ctx.setLineDash([r.dash, r.gap, 0.01, r.dotGap]);
+					ctx.lineDashOffset = -((t * r.speed + r.phase * periodM) % periodM);
+				}
+				ctx.stroke();
+				ctx.restore();
+			}
+		}
+
+		if (reduceMotion) {
+			draw(window.performance.now());
+			window.addEventListener('resize', function () { draw(window.performance.now()); });
+			return;
+		}
+
+		var lastTime = window.performance.now();
+		draw(lastTime);
+		function loop(now) {
+			window.requestAnimationFrame(loop);
+			if (!heroVisible || doc.hidden) {
+				lastTime = now;
+				return;
+			}
+			var dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+			lastTime = now;
+			cur.x += (target.x - cur.x) * Math.min(1, dt * 3.2);
+			cur.y += (target.y - cur.y) * Math.min(1, dt * 3.2);
+			draw(now);
+		}
+		window.requestAnimationFrame(loop);
+	}
+
+	/* --------------------------------------------------------------
+	   Carte 3D Three.js : icône Deus Abba dans son cadre blanc
 	   -------------------------------------------------------------- */
 	function initIcon3D() {
 		if (!isFront || reduceMotion || typeof window.THREE === 'undefined') {
@@ -1313,47 +1518,23 @@
 
 		var scene = new THREE.Scene();
 		var camera = new THREE.PerspectiveCamera(30, 400 / 588, 0.1, 100);
-		camera.position.set(0, 0, 6.8);
+		camera.position.set(0, 0, 5.95);
 
 		var rootGroup = new THREE.Group();
 		scene.add(rootGroup);
 
-		/* Rayons vectoriels derrière la carte (aplats de couleur, pas de dégradé). */
-		var rays = new THREE.Group();
-		rays.position.z = -0.34;
-		rootGroup.add(rays);
-		var rayColors = [0xe9b23c, 0xdd4a2e, 0xe5d9c3, 0xc58d1b, 0xe9b23c, 0xdd4a2e];
-		var rayCount = 30;
-		var rayData = [];
-		for (var i = 0; i < rayCount; i++) {
-			var isLong = i % 2 === 0;
-			var length = isLong ? 2.95 : 2.15;
-			var geometry = new THREE.PlaneGeometry(isLong ? 0.06 : 0.034, 1);
-			geometry.translate(0, 0.5, 0);
-			var material = new THREE.MeshBasicMaterial({
-				color: rayColors[i % rayColors.length],
-				transparent: true,
-				opacity: isLong ? 0.92 : 0.66,
-				depthWrite: false,
-				side: THREE.DoubleSide
-			});
-			var ray = new THREE.Mesh(geometry, material);
-			ray.rotation.z = (i / rayCount) * Math.PI * 2;
-			ray.position.z = -0.015 * (i % 3);
-			ray.scale.set(1, length, 1);
-			rays.add(ray);
-			rayData.push({ mesh: ray, base: length, long: isLong, phase: i * 0.67, speed: 0.5 + (i % 5) * 0.11 });
-		}
-
-		/* Épaisseur de la carte. */
+		var ratio = 588 / 400;
 		var cardW = 2.0;
-		var cardH = cardW * (588 / 400);
-		var back = new THREE.Mesh(
-			new THREE.BoxGeometry(cardW * 1.03, cardH * 1.03, 0.04),
-			new THREE.MeshBasicMaterial({ color: 0x14201c })
+		var cardH = cardW * ratio;
+		var thickness = 0.06;
+		var border = 0.13;
+
+		/* Cadre blanc épais : boîte blanche autour de l’icône. */
+		var mat = new THREE.Mesh(
+			new THREE.BoxGeometry(cardW, cardH, thickness),
+			new THREE.MeshBasicMaterial({ color: 0xffffff })
 		);
-		back.position.z = -0.032;
-		rootGroup.add(back);
+		rootGroup.add(mat);
 
 		var uniforms = {
 			uTex: { value: null },
@@ -1368,6 +1549,7 @@
 			'  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
 			'}'
 		].join('\n');
+		/* Effet holographique atténué de 20 % par rapport à la version précédente. */
 		var fragmentShader = [
 			'precision highp float;',
 			'uniform sampler2D uTex;',
@@ -1390,9 +1572,9 @@
 			'  vec3 tint = spectrum(diag * 1.35 + uTime * 0.07 + uPointer.y * 0.25);',
 			'  float lum = dot(col, vec3(0.299, 0.587, 0.114));',
 			'  vec3 holo = mix(col, tint, 0.38) * (0.55 + lum * 0.85);',
-			'  col += holo * glow * (0.22 + 0.18 * uHover);',
-			'  col = mix(col, col * (0.86 + tint * 0.42), 0.16 * uHover * (0.4 + 0.6 * glow));',
-			'  col += vec3(1.0, 0.98, 0.94) * sweep * 0.15;',
+			'  col += holo * glow * (0.176 + 0.144 * uHover);',
+			'  col = mix(col, col * (0.86 + tint * 0.42), 0.128 * uHover * (0.4 + 0.6 * glow));',
+			'  col += vec3(1.0, 0.98, 0.94) * sweep * 0.12;',
 			'  float edgeX = smoothstep(0.0, 0.035, vUv.x) * smoothstep(0.0, 0.035, 1.0 - vUv.x);',
 			'  float edgeY = smoothstep(0.0, 0.025, vUv.y) * smoothstep(0.0, 0.025, 1.0 - vUv.y);',
 			'  col *= 0.93 + 0.07 * edgeX * edgeY;',
@@ -1404,8 +1586,10 @@
 			vertexShader: vertexShader,
 			fragmentShader: fragmentShader
 		});
-		var card = new THREE.Mesh(new THREE.PlaneGeometry(cardW, cardH), materialCard);
-		card.position.z = 0;
+		var imgW = cardW - border * 2;
+		var imgH = imgW * ratio;
+		var card = new THREE.Mesh(new THREE.PlaneGeometry(imgW, imgH), materialCard);
+		card.position.z = thickness / 2 + 0.002;
 		card.visible = false;
 		rootGroup.add(card);
 
@@ -1420,7 +1604,6 @@
 			canvas.style.visibility = 'visible';
 			frame.classList.add('is-3d');
 		}, undefined, function () {
-			// Échec de chargement : on garde l’image simple.
 			if (canvas.parentNode) {
 				canvas.parentNode.removeChild(canvas);
 			}
@@ -1467,13 +1650,13 @@
 				entries.forEach(function (entry) { frameVisible = entry.isIntersecting; });
 			}, { threshold: 0.01 }).observe(frame);
 		}
+		var lastTime = window.performance.now();
 		doc.addEventListener('visibilitychange', function () {
 			if (!doc.hidden) {
 				lastTime = window.performance.now();
 			}
 		});
 
-		var lastTime = window.performance.now();
 		function render(now) {
 			window.requestAnimationFrame(render);
 			if (!frameVisible || doc.hidden || !uniforms.uTex.value) {
@@ -1489,20 +1672,11 @@
 			current.scroll += (sy - current.scroll) * Math.min(1, dt * 5);
 			current.hover += (Math.min(1, Math.hypot(target.x, target.y)) - current.hover) * Math.min(1, dt * 5);
 
-			rootGroup.rotation.y = current.x * 0.21 + current.scroll * 0.11;
-			rootGroup.rotation.x = -current.y * 0.14 - current.scroll * 0.035;
-			rootGroup.rotation.z = current.x * -0.025;
-			rootGroup.position.y = Math.sin(t * 0.7) * 0.028 - current.scroll * 0.14;
-			rootGroup.position.x = current.x * 0.02;
-
-			rays.rotation.z = t * 0.085 + current.x * 0.14;
-			rays.scale.setScalar(1 + Math.sin(t * 0.8) * 0.025 + current.scroll * 0.09);
-			for (var k = 0; k < rayData.length; k++) {
-				var rd = rayData[k];
-				var pulse = 0.86 + 0.14 * Math.sin(t * rd.speed * 2.0 + rd.phase);
-				rd.mesh.scale.y = rd.base * pulse;
-				rd.mesh.material.opacity = (rd.long ? 0.92 : 0.66) * (0.76 + 0.24 * Math.sin(t * rd.speed + rd.phase));
-			}
+			rootGroup.rotation.y = current.x * 0.15 + current.scroll * 0.08;
+			rootGroup.rotation.x = -current.y * 0.1 - current.scroll * 0.025;
+			rootGroup.rotation.z = current.x * -0.018;
+			rootGroup.position.y = Math.sin(t * 0.7) * 0.018 - current.scroll * 0.1;
+			rootGroup.position.x = current.x * 0.015;
 
 			uniforms.uTime.value = t;
 			uniforms.uPointer.value.set(current.x, current.y);
@@ -1662,6 +1836,9 @@
 			style.setProperty('--line', 'rgba(' + ink.join(', ') + ', 0.2)');
 			style.setProperty('--line-strong', 'rgba(' + ink.join(', ') + ', 0.55)');
 			style.setProperty('--line-light', 'rgba(' + paper.join(', ') + ', 0.26)');
+			if (typeof window.fdnpRefreshRays === 'function') {
+				window.fdnpRefreshRays();
+			}
 		}
 
 		function setRowUI(key) {
@@ -1818,6 +1995,7 @@
 		initUtilities();
 		initMarquee();
 		initPaletteEditor();
+		initHeroRays();
 		initIcon3D();
 
 		// Scroll : natif d’abord, Rolly prend le relais sur l’accueil bureau.

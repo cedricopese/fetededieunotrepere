@@ -13,6 +13,7 @@ $icon_url = get_template_directory_uri() . '/assets/images/icone-deus-abba.jpg';
 
 <section class="hero" aria-labelledby="hero-title">
 	<div class="hero__paper" aria-hidden="true"></div>
+	<canvas class="hero__rays" aria-hidden="true"></canvas>
 	<div class="hero__grid">
 		<div class="hero__copy">
 			<p class="kicker" data-reveal>Recueil de lettres &amp; de documents <span>1932—2024</span></p>
