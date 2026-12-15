@@ -1,0 +1,43 @@
+<!-- wp:template-part {"slug":"header","theme":"fetededieunotrepere"} /-->
+
+<!-- wp:group {"tagName":"main","className":"site-main archive-page","layout":{"type":"default"}} -->
+<main id="main-content" class="wp-block-group site-main archive-page">
+	<!-- wp:group {"className":"archive-hero","layout":{"type":"default"}} -->
+	<div class="wp-block-group archive-hero">
+		<div class="container">
+			<p class="eyebrow">Recueil · Toutes les lettres</p>
+			<h1 class="wp-block-query-title">Toutes les lettres</h1>
+			<p style="max-width:720px;margin:0;font-size:1.08rem;line-height:1.72;color:#4B4138">Parcourez les lettres et documents publiés dans le recueil. Pour une recherche par partie, chapitre, auteur ou année, utilisez le <a href="{{page:sommaire-des-lettres}}">sommaire des lettres</a>.</p>
+		</div>
+	</div>
+	<!-- /wp:group -->
+	<!-- wp:group {"className":"archive-body","layout":{"type":"default"}} -->
+	<div class="wp-block-group archive-body">
+		<div class="archive-body__inner">
+			<!-- wp:query {"queryId":3,"query":{"perPage":12,"pages":0,"offset":0,"postType":"post","order":"desc","orderBy":"date","author":"","search":"","exclude":[],"sticky":"","inherit":true,"taxQuery":null,"parents":[]},"layout":{"type":"default"}} -->
+			<div class="wp-block-query">
+				<!-- wp:post-template {"className":"letter-grid","layout":{"type":"grid","columnCount":3}} -->
+<!-- wp:group {"className":"letter-card","layout":{"type":"default"}} -->
+<div class="wp-block-group letter-card">
+<!-- wp:post-title {"level":2,"isLink":true} /-->
+<!-- wp:post-excerpt {"excerptLength":28,"moreText":"Lire la lettre →","showMoreOnNewLine":true,"className":"letter-card__excerpt"} /-->
+</div>
+<!-- /wp:group -->
+<!-- /wp:post-template -->
+				<!-- wp:query-pagination {"className":"letter-pagination"} -->
+<!-- wp:query-pagination-previous /-->
+<!-- wp:query-pagination-numbers /-->
+<!-- wp:query-pagination-next /-->
+<!-- /wp:query-pagination -->
+				<!-- wp:query-no-results -->
+				<div class="query-empty"><p>Aucune lettre n’a été trouvée.</p></div>
+				<!-- /wp:query-no-results -->
+			</div>
+			<!-- /wp:query -->
+		</div>
+	</div>
+	<!-- /wp:group -->
+</main>
+<!-- /wp:group -->
+
+<!-- wp:template-part {"slug":"footer","theme":"fetededieunotrepere"} /-->

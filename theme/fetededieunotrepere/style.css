@@ -1,0 +1,17 @@
+/*
+Theme Name: Fête de Dieu Notre Père
+Theme URI: https://fetededieunotrepere.fr/
+Author: Cédric Opese
+Author URI: https://github.com/cedricopese
+Description: Thème éditorial et documentaire conçu pour le recueil « Fête de Dieu Notre Père » : accueil, sommaire filtrable, pages de lecture, archives, recherche, page 404, en-tête et pied de page personnalisés. Le thème fonctionne seul ; un contenu de démonstration (Accueil, Sommaire des lettres, À propos, FAQ) est installé à l’activation.
+Version: 1.0.0
+Requires at least: 6.5
+Tested up to: 7.2
+Requires PHP: 7.4
+License: GNU General Public License v2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+Text Domain: fetededieunotrepere
+Tags: block-themes, full-site-editing, blog, editorial, custom-colors, custom-menu, translation-ready
+*/
+
+/* Les styles du thème sont chargés depuis assets/css/site.css. */

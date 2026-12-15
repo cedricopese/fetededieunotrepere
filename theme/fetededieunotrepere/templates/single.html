@@ -1,0 +1,38 @@
+<!-- wp:template-part {"slug":"header","theme":"fetededieunotrepere"} /-->
+
+<!-- wp:group {"tagName":"main","className":"site-main single-letter","layout":{"type":"default"}} -->
+<main id="main-content" class="wp-block-group site-main single-letter">
+	<!-- wp:group {"className":"letter-hero","layout":{"type":"default"}} -->
+	<div class="wp-block-group letter-hero">
+		<div class="letter-hero__inner">
+			<a class="back-link" href="/index.php/sommaire-des-lettres/"><span aria-hidden="true">←</span> Sommaire des lettres</a>
+			<!-- wp:post-title {"level":1} /-->
+			<div class="letter-meta"><span>Document du recueil</span><span>Texte, notes et illustrations</span></div>
+		</div>
+	</div>
+	<!-- /wp:group -->
+	<div class="letter-content">
+		<div class="letter-content__inner">
+			<article class="letter-body">
+				<!-- wp:post-content {"layout":{"type":"default"}} /-->
+			</article>
+			<div class="letter-context">
+				<span class="letter-context__label">Classé dans</span>
+				<!-- wp:post-terms {"term":"category","separator":" · "} /-->
+			</div>
+			<!-- wp:group {"className":"letter-nav","layout":{"type":"default"}} -->
+			<nav class="wp-block-group letter-nav" aria-label="Navigation entre les lettres">
+				<!-- wp:post-navigation-link {"type":"previous","showTitle":true,"arrow":"arrow","label":"Lettre précédente"} /-->
+				<!-- wp:post-navigation-link {"showTitle":true,"arrow":"arrow","label":"Lettre suivante"} /-->
+			</nav>
+			<!-- /wp:group -->
+			<div class="letter-cta">
+				<div><h2>Explorer le recueil</h2><p>Retrouvez les 74 documents classés par partie, chapitre et auteur.</p></div>
+				<a class="btn btn--light" href="/index.php/sommaire-des-lettres/">Sommaire des lettres <span class="arrow" aria-hidden="true">→</span></a>
+			</div>
+		</div>
+	</div>
+</main>
+<!-- /wp:group -->
+
+<!-- wp:template-part {"slug":"footer","theme":"fetededieunotrepere"} /-->

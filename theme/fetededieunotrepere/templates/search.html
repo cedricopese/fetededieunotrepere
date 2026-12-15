@@ -1,0 +1,47 @@
+<!-- wp:template-part {"slug":"header","theme":"fetededieunotrepere"} /-->
+
+<!-- wp:group {"tagName":"main","className":"site-main archive-page search-page","layout":{"type":"default"}} -->
+<main id="main-content" class="wp-block-group site-main archive-page search-page">
+	<!-- wp:group {"className":"archive-hero","layout":{"type":"default"}} -->
+	<div class="wp-block-group archive-hero">
+		<div class="container">
+			<p class="eyebrow">Recherche sur le site</p>
+			<!-- wp:query-title {"type":"search","showPrefix":false} /-->
+			<div class="archive-search">
+				<!-- wp:search {"label":"Rechercher dans le recueil","showLabel":false,"placeholder":"Référence, auteur, titre, année…","buttonText":"Rechercher","className":"archive-search-block"} /-->
+			</div>
+		</div>
+	</div>
+	<!-- /wp:group -->
+	<!-- wp:group {"className":"archive-body","layout":{"type":"default"}} -->
+	<div class="wp-block-group archive-body">
+		<div class="archive-body__inner">
+			<!-- wp:query {"queryId":2,"query":{"perPage":12,"pages":0,"offset":0,"postType":"post","order":"desc","orderBy":"relevance","author":"","search":"","exclude":[],"sticky":"","inherit":true,"taxQuery":null,"parents":[]},"layout":{"type":"default"}} -->
+			<div class="wp-block-query">
+				<!-- wp:post-template {"className":"letter-grid","layout":{"type":"grid","columnCount":3}} -->
+<!-- wp:group {"className":"letter-card","layout":{"type":"default"}} -->
+<div class="wp-block-group letter-card">
+<!-- wp:post-title {"level":2,"isLink":true} /-->
+<!-- wp:post-excerpt {"excerptLength":28,"moreText":"Lire la lettre →","showMoreOnNewLine":true,"className":"letter-card__excerpt"} /-->
+</div>
+<!-- /wp:group -->
+<!-- /wp:post-template -->
+				<!-- wp:query-pagination {"className":"letter-pagination"} -->
+<!-- wp:query-pagination-previous /-->
+<!-- wp:query-pagination-numbers /-->
+<!-- wp:query-pagination-next /-->
+<!-- /wp:query-pagination -->
+				<!-- wp:query-no-results -->
+				<div class="query-empty">
+					<p><strong style="display:block;font-family:var(--font-serif);font-size:1.3rem;font-weight:500;color:var(--c-ink);margin-bottom:.3rem">Aucun document ne correspond à votre recherche.</strong>Essayez une référence (T.63), un nom d’auteur, un titre ou une année. Vous pouvez aussi parcourir le <a href="/index.php/sommaire-des-lettres/">sommaire des lettres</a>.</p>
+				</div>
+				<!-- /wp:query-no-results -->
+			</div>
+			<!-- /wp:query -->
+		</div>
+	</div>
+	<!-- /wp:group -->
+</main>
+<!-- /wp:group -->
+
+<!-- wp:template-part {"slug":"footer","theme":"fetededieunotrepere"} /-->

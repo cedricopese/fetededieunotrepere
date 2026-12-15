@@ -1,0 +1,46 @@
+{
+  "pages": {
+    "a-propos": {
+      "title": "À propos",
+      "slug": "a-propos",
+      "excerpt": "Découvrez le projet, le contenu, les repères chronologiques et les sources du recueil Fêter notre Père et semer la joie (volume II).",
+      "template": "page-no-title",
+      "menu_order": 0
+    },
+    "accueil": {
+      "title": "Accueil",
+      "slug": "accueil",
+      "excerpt": "Fête de Dieu Notre Père : 74 lettres et documents rassemblés par Michel Corteville sur la demande d’une fête liturgique en l’honneur de Dieu le Père. Accès libre.",
+      "template": "page-no-title",
+      "menu_order": 0
+    },
+    "faq": {
+      "title": "FAQ",
+      "slug": "faq",
+      "excerpt": "Accès, organisation des documents, sources, citation : les réponses aux questions fréquentes sur le site Fête de Dieu Notre Père.",
+      "template": "page-no-title",
+      "menu_order": 0
+    },
+    "sommaire-des-lettres": {
+      "title": "Sommaire des lettres (T.1 à T.77)",
+      "slug": "sommaire-des-lettres",
+      "excerpt": "Sommaire des 74 lettres et documents du recueil, classés en trois parties et quinze chapitres, avec un filtre par référence, auteur, titre ou année.",
+      "template": "page-no-title",
+      "menu_order": 0
+    }
+  },
+  "settings": {
+    "default_comment_status": "closed",
+    "description": "Recueil de lettres et de documents",
+    "language": "fr_FR",
+    "page_on_front": 353,
+    "posts_per_page": 12,
+    "show_on_front": "page",
+    "site_icon": 377,
+    "title": "Fête de Dieu Notre Père"
+  },
+  "nav": {
+    "content": "<!-- wp:navigation-link {\"label\":\"Accueil\",\"url\":\"/\"} /-->\n<!-- wp:navigation-link {\"label\":\"Sommaire\",\"url\":\"/index.php/sommaire-des-lettres/\"} /-->\n<!-- wp:navigation-link {\"label\":\"À propos\",\"url\":\"/index.php/a-propos/\"} /-->\n<!-- wp:navigation-link {\"label\":\"FAQ\",\"url\":\"/index.php/faq/\"} /-->",
+    "id": 335
+  }
+}

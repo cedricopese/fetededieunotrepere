@@ -1,0 +1,123 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/theme.json",
+	"version": 3,
+	"settings": {
+		"appearanceTools": true,
+		"layout": {
+			"contentSize": "740px",
+			"wideSize": "1240px"
+		},
+		"color": {
+			"defaultPalette": false,
+			"defaultGradients": false,
+			"palette": [
+				{ "color": "#FBF7EF", "name": "Parchemin", "slug": "base" },
+				{ "color": "#231C16", "name": "Encre", "slug": "contrast" },
+				{ "color": "#8A5A1A", "name": "Or antique", "slug": "accent-1" },
+				{ "color": "#6F2D2A", "name": "Bordeaux", "slug": "accent-2" },
+				{ "color": "#2F4A3E", "name": "Vert profond", "slug": "accent-3" },
+				{ "color": "#665B50", "name": "Taupe", "slug": "accent-4" },
+				{ "color": "#F2E8D5", "name": "Sable", "slug": "accent-5" },
+				{ "color": "#D9C9AE", "name": "Bordure sable", "slug": "accent-6" }
+			]
+		},
+		"typography": {
+			"fontFamilies": [
+				{
+					"name": "Platypi",
+					"slug": "platypi",
+					"fontFamily": "\"Platypi\", Georgia, serif",
+					"fontFace": [
+						{
+							"fontFamily": "Platypi",
+							"fontStyle": "normal",
+							"fontWeight": "300 800",
+							"fontDisplay": "swap",
+							"src": [ "file:./assets/fonts/Platypi-VariableFont_wght.woff2" ]
+						},
+						{
+							"fontFamily": "Platypi",
+							"fontStyle": "italic",
+							"fontWeight": "300 800",
+							"fontDisplay": "swap",
+							"src": [ "file:./assets/fonts/Platypi-Italic-VariableFont_wght.woff2" ]
+						}
+					]
+				},
+				{
+					"name": "Ysabeau Office",
+					"slug": "ysabeau-office",
+					"fontFamily": "\"Ysabeau Office\", system-ui, sans-serif",
+					"fontFace": [
+						{
+							"fontFamily": "Ysabeau Office",
+							"fontStyle": "normal",
+							"fontWeight": "100 900",
+							"fontDisplay": "swap",
+							"src": [ "file:./assets/fonts/YsabeauOffice-VariableFont_wght.woff2" ]
+						},
+						{
+							"fontFamily": "Ysabeau Office",
+							"fontStyle": "italic",
+							"fontWeight": "100 900",
+							"fontDisplay": "swap",
+							"src": [ "file:./assets/fonts/YsabeauOffice-Italic-VariableFont_wght.woff2" ]
+						}
+					]
+				}
+			],
+			"fontSizes": [
+				{ "fluid": false, "name": "Petite", "size": "0.875rem", "slug": "small" },
+				{ "fluid": { "max": "1.125rem", "min": "1rem" }, "name": "Moyenne", "size": "1.0625rem", "slug": "medium" },
+				{ "fluid": { "max": "1.45rem", "min": "1.2rem" }, "name": "Grande", "size": "1.35rem", "slug": "large" },
+				{ "fluid": { "max": "2.1rem", "min": "1.6rem" }, "name": "Très grande", "size": "1.8rem", "slug": "x-large" },
+				{ "fluid": { "max": "3.4rem", "min": "2.2rem" }, "name": "Très très grande", "size": "2.6rem", "slug": "xx-large" }
+			]
+		}
+	},
+	"styles": {
+		"typography": {
+			"fontFamily": "var(--wp--preset--font-family--ysabeau-office)",
+			"fontSize": "var(--wp--preset--font-size--medium)",
+			"lineHeight": "1.7",
+			"letterSpacing": "0"
+		},
+		"elements": {
+			"heading": {
+				"typography": {
+					"fontFamily": "var(--wp--preset--font-family--platypi)",
+					"fontWeight": "500",
+					"lineHeight": "1.15",
+					"letterSpacing": "-0.02em"
+				}
+			},
+			"h1": { "typography": { "fontSize": "clamp(2.4rem, 4.6vw, 4rem)", "lineHeight": "1.08" } },
+			"h2": { "typography": { "fontSize": "clamp(1.9rem, 3.2vw, 2.75rem)", "lineHeight": "1.15" } },
+			"h3": { "typography": { "fontSize": "1.45rem", "lineHeight": "1.25" } },
+			"link": { "color": { "text": "var(--wp--preset--color--accent-1)" } },
+			"button": {
+				"color": {
+					"background": "var(--wp--preset--color--accent-1)",
+					"text": "var(--wp--preset--color--base)"
+				},
+				"typography": {
+					"fontFamily": "var(--wp--preset--font-family--ysabeau-office)",
+					"fontWeight": "700",
+					"letterSpacing": "0.01em",
+					"textTransform": "none"
+				}
+			}
+		}
+	},
+	"customTemplates": [
+		{
+			"name": "page-no-title",
+			"title": "Page sans titre (pleine largeur)",
+			"postTypes": [ "page" ]
+		}
+	],
+	"templateParts": [
+		{ "name": "header", "title": "En-tête", "area": "header" },
+		{ "name": "footer", "title": "Pied de page", "area": "footer" }
+	]
+}
