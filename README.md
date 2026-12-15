@@ -2,38 +2,44 @@
 
 Dépôt du site documentaire **fetededieunotrepere.fr** : recueil de 74 lettres et documents autour de la demande d’une fête liturgique en l’honneur de Dieu le Père.
 
-Le site est désormais porté par un **thème WordPress autonome** (`theme/fetededieunotrepere/`) qui reprend toute l’apparence et tous les gabarits : accueil éditorial, sommaire filtrable, pages de lecture, archives, recherche, page 404, en-tête et pied de page.
+Le site tourne actuellement sur le thème **FDNP** (`theme/fdnp/`), un thème éditorial haut de gamme : typographies EB Garamond, Poppins et IM Fell DW Pica, grandes mises en page, animations GSAP, scroll Rolly sur la page d’accueil, carrousels Splide, catégories par année, fiches Personnages et chronologie scrollytelling.
 
 ## Contenu du dépôt
 
 | Dossier | Description |
 | --- | --- |
-| `theme/fetededieunotrepere/` | Thème WordPress autonome (version 1.0.0) |
-| `database/` | Dumps SQL assainis (préfixe `mod96_`) : avant et après activation du thème |
+| `theme/fdnp/` | **Thème FDNP** (version 1.0.0, thème actif du site) |
+| `theme/fetededieunotrepere/` | Ancien thème autonome (version 1.0.0), conservé dans le dépôt |
+| `database/` | Dumps SQL assainis (préfixe `mod96_`) : avant et après activation de l’ancien thème |
 | `backup/` | Sauvegardes publiques assainies : base + médias + langues (+ thème pour la version finale) |
 
 ## Versions
 
-- **v1.0.0** — Base de données du site après refonte éditoriale et sauvegarde publique (thème Twenty Twenty-Five personnalisé, avant conversion en thème dédié).
-- **v2.0.0** — Thème autonome `fetededieunotrepere` (version 1.0.0), base de données finale avec le thème activé et sauvegarde publique finale.
+- **v1.0.0** — Base de données du site après refonte éditoriale et sauvegarde publique (thème Twenty Twenty-Five personnalisé).
+- **v2.0.0** — Premier thème autonome `fetededieunotrepere` (version 1.0.0) et base de données finale avec ce thème activé.
+- **v3.0.0** — Nouveau thème **FDNP** (version 1.0.0) : design haut de gamme, GSAP, Rolly, Splide, catégories Années, 38 fiches Personnages, chronologie scrollytelling, newsletter. Le thème est actif sur le site.
 
-Les archives ZIP du thème et les sauvegardes publiques sont attachées aux releases GitHub :
+Les archives ZIP des thèmes et les sauvegardes publiques sont attachées aux releases GitHub :
 https://github.com/cedricopese/fetededieunotrepere/releases
 
-## Installer le thème
+## Installer le thème FDNP
 
-1. Télécharger `fetededieunotrepere.zip` depuis la release v2.0.0.
+1. Télécharger `fdnp-theme-1.0.0.zip` depuis la release **v3.0.0**.
 2. Dans WordPress : **Apparence → Thèmes → Ajouter → Téléverser un thème**, puis activer.
-3. À l’activation, le thème crée les pages **Accueil**, **Sommaire des lettres**, **À propos** et **FAQ** si elles n’existent pas, définit la page d’accueil, crée le menu principal et installe l’emblème du site.
+3. À l’activation, FDNP crée ou relie automatiquement :
+   - les catégories **Années** et une catégorie par année, puis classe chaque texte du recueil ;
+   - les **38 fiches Personnages** avec leurs liens vers les lettres ;
+   - les pages **Accueil**, **Sommaire des lettres**, **Personnages**, **À propos** et **FAQ** (gabarits affectés sans écraser le contenu existant) ;
+   - le menu **Navigation FDNP** affecté à l’emplacement principal.
 
-Le thème fonctionne seul (pages de démonstration et habillage). Pour retrouver les **74 lettres**, les catégories et les médias, importer la base `database/fetededieunotrepere-database-finale.sql.gz` et les médias (`backup/`).
+Le thème fonctionne seul pour l’habillage et les pages dynamiques ; la base `database/fetededieunotrepere-database-finale.sql.gz` et les médias permettent de retrouver les 74 lettres et leurs illustrations.
 
-## Restaurer le site complet
+## Restaurer le site complet (base v2.0.0 ou antérieure)
 
 1. Installer WordPress (PHP 8.2+, MySQL/MariaDB) avec le préfixe de tables `mod96_`.
 2. Importer `database/fetededieunotrepere-database-finale.sql.gz`.
-3. Installer le thème depuis `theme/fetededieunotrepere/` (ou l’archive ZIP de la release).
-4. Récréer `wp-config.php` et réinitialiser le mot de passe et l’e-mail du compte `admin1802`.
+3. Installer le thème `theme/fdnp/` (release v3.0.0).
+4. Recréer `wp-config.php` et réinitialiser le mot de passe et l’e-mail du compte `admin1802`.
 5. Vérifier les permaliens (le site d’origine utilise `/index.php/...`).
 
 ## Sécurité et données
