@@ -1012,14 +1012,14 @@ function fdnp_install_legal_pages( $overwrite = false ) {
 		. '<p>Le responsable du traitement des données personnelles collectées sur le site <strong>fetededieunotrepere.fr</strong> est ' . esc_html( $site_manager ) . ', responsable du site, joignable à l’adresse suivante : ' . $email_html . '.</p>'
 		. '<h2>Données collectées</h2>'
 		. '<p>Le site ne collecte que les données strictement nécessaires à son fonctionnement :</p>'
-		. '<ul><li><strong>Lettre d’information</strong> : l’adresse e-mail que vous saisissez volontairement dans le formulaire d’inscription situé en pied de page.</li><li><strong>Journaux de connexion</strong> : les données techniques (adresse IP, date et heure, type de navigateur, pages consultées) générées automatiquement par le serveur de l’hébergeur pour assurer la sécurité et le bon fonctionnement du site.</li></ul>'
+		. '<ul><li><strong>Lettre d’information</strong> : l’adresse e-mail que vous saisissez volontairement dans le formulaire d’inscription situé en pied de page.</li><li><strong>Formulaire de contact</strong> : le nom et prénom, l’adresse e-mail, l’objet et le message que vous saisissez volontairement sur la page Contact.</li><li><strong>Journaux de connexion</strong> : les données techniques (adresse IP, date et heure, type de navigateur, pages consultées) générées automatiquement par le serveur de l’hébergeur pour assurer la sécurité et le bon fonctionnement du site.</li></ul>'
 		. '<p>Aucune autre donnée personnelle n’est demandée : la lecture des lettres et documents ne nécessite ni compte ni inscription.</p>'
 		. '<h2>Finalités et bases légales</h2>'
-		. '<ul><li><strong>Envoi des nouvelles du recueil</strong> : votre adresse e-mail est utilisée pour vous informer des nouvelles publications et mises en ligne, avec votre consentement, que vous pouvez retirer à tout moment.</li><li><strong>Sécurité et bon fonctionnement du site</strong> : les journaux techniques sont traités sur la base de l’intérêt légitime de l’éditeur à protéger le site contre les abus et incidents.</li></ul>'
+		. '<ul><li><strong>Envoi des nouvelles du recueil</strong> : votre adresse e-mail est utilisée pour vous informer des nouvelles publications et mises en ligne, avec votre consentement, que vous pouvez retirer à tout moment.</li><li><strong>Réponse aux messages du formulaire de contact</strong> : le nom, l’adresse e-mail, l’objet et le message sont utilisés uniquement pour vous répondre, sur la base du consentement que vous exprimez en cochant la case prévue avant l’envoi.</li><li><strong>Sécurité et bon fonctionnement du site</strong> : les journaux techniques sont traités sur la base de l’intérêt légitime de l’éditeur à protéger le site contre les abus et incidents.</li></ul>'
 		. '<h2>Destinataires des données</h2>'
-		. '<p>Les adresses e-mail inscrites à la lettre d’information sont conservées dans la base de données du site et ne sont accessibles qu’à l’éditeur. Elles ne sont ni vendues, ni louées, ni cédées à des tiers. L’hébergeur OVH agit en qualité de sous-traitant technique pour l’hébergement et la sécurité du site.</p>'
+		. '<p>Les adresses e-mail inscrites à la lettre d’information sont conservées dans la base de données du site et ne sont accessibles qu’à l’éditeur. Les messages envoyés par le formulaire de contact sont transmis par e-mail à l’adresse de contact du site et ne sont pas enregistrés dans la base de données du site ; ils ne sont accessibles qu’à l’éditeur. Ces données ne sont ni vendues, ni louées, ni cédées à des tiers. L’hébergeur OVH agit en qualité de sous-traitant technique pour l’hébergement et la sécurité du site.</p>'
 		. '<h2>Durée de conservation</h2>'
-		. '<p>Les adresses e-mail sont conservées jusqu’à votre désinscription ou jusqu’à la suppression de votre adresse sur demande. Les journaux techniques sont conservés pour la durée strictement nécessaire à la sécurité du site.</p>'
+		. '<p>Les adresses e-mail sont conservées jusqu’à votre désinscription ou jusqu’à la suppression de votre adresse sur demande. Les messages reçus par le formulaire de contact sont conservés le temps nécessaire au traitement de votre demande, puis supprimés. Les journaux techniques sont conservés pour la durée strictement nécessaire à la sécurité du site.</p>'
 		. '<h2>Vos droits</h2>'
 		. '<p>Conformément au Règlement général sur la protection des données (RGPD) et à la loi française Informatique et Libertés, vous disposez d’un droit d’accès, de rectification, d’effacement, de limitation, d’opposition et de portabilité de vos données. Vous pouvez exercer ces droits en écrivant à l’adresse de contact indiquée ci-dessus. Vous avez également le droit d’introduire une réclamation auprès de la CNIL (www.cnil.fr).</p>'
 		. '<h2>Cookies et traceurs</h2>'
@@ -1073,7 +1073,7 @@ function fdnp_install_legal_pages( $overwrite = false ) {
  */
 function fdnp_maybe_upgrade_content() {
 	$version = (int) get_option( 'fdnp_content_version', 1 );
-	if ( $version >= 5 ) {
+	if ( $version >= 6 ) {
 		return;
 	}
 	if ( $version < 2 && post_type_exists( 'personnage' ) && function_exists( 'fdnp_install_personnages' ) ) {
@@ -1091,7 +1091,16 @@ function fdnp_maybe_upgrade_content() {
 	if ( $version < 5 ) {
 		fdnp_install_legal_pages( true );
 	}
-	update_option( 'fdnp_content_version', 5, false );
+	if ( $version < 6 ) {
+		if ( function_exists( 'fdnp_ensure_contact_page' ) ) {
+			fdnp_ensure_contact_page();
+		}
+		if ( function_exists( 'fdnp_ensure_contact_menu_item' ) ) {
+			fdnp_ensure_contact_menu_item();
+		}
+		fdnp_install_legal_pages( true );
+	}
+	update_option( 'fdnp_content_version', 6, false );
 }
 add_action( 'init', 'fdnp_maybe_upgrade_content', 30 );
 

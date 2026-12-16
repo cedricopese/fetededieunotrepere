@@ -51,6 +51,9 @@ function fdnp_current_context() {
 	if ( is_page( 'faq' ) ) {
 		return 'faq';
 	}
+	if ( is_page( 'contact' ) ) {
+		return 'contact';
+	}
 	if ( is_page( 'personnages' ) ) {
 		return 'personnages';
 	}
@@ -608,6 +611,30 @@ function fdnp_sc_page_groups( $context ) {
 			);
 			break;
 		case 'legal':
+		case 'contact':
+			$groups['contact_head'] = array(
+				'label'  => 'Contact — En-tête',
+				'fields' => fdnp_sc_triplet(
+					'.page-head--contact',
+					'.page-head--contact, .page-head--contact .display, .page-head--contact .lead',
+					'.page-head--contact .kicker',
+					'ink',
+					'paper',
+					'saffron'
+				),
+			);
+			$groups['contact_body'] = array(
+				'label'  => 'Contact — Formulaire',
+				'fields' => fdnp_sc_triplet(
+					'.contact',
+					'.contact, .contact .display, .contact__text, .contact__links, .contact-form label, .contact-form input, .contact-form textarea, .contact-status',
+					'.contact .kicker, .contact__label, .contact-form label span',
+					'paper',
+					'ink',
+					'flame'
+				),
+			);
+			break;
 		case 'default':
 			$groups['legal_body'] = array(
 				'label'  => 'Page · Contenu',

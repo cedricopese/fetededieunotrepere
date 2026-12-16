@@ -47,7 +47,7 @@ $n = 0;
 					<a class="text-link text-link--bar" href="#faq-<?php echo esc_attr( $slug ); ?>"><span><?php echo esc_html( str_pad( (string) $g, 2, '0', STR_PAD_LEFT ) ); ?></span><?php echo esc_html( $group['title'] ); ?></a>
 				<?php endforeach; ?>
 			</nav>
-			<p class="faq__aside-note">Vous ne trouvez pas votre réponse&nbsp;? Le <a href="<?php echo esc_url( fdnp_page_url( 'sommaire-des-lettres' ) ); ?>">sommaire des lettres</a> et la page <a href="<?php echo esc_url( fdnp_page_url( 'a-propos' ) ); ?>">À propos</a> donnent d’autres repères.</p>
+			<p class="faq__aside-note">Vous ne trouvez pas votre réponse&nbsp;? Le <a href="<?php echo esc_url( fdnp_page_url( 'sommaire-des-lettres' ) ); ?>">sommaire des lettres</a> et la page <a href="<?php echo esc_url( fdnp_page_url( 'a-propos' ) ); ?>">À propos</a> donnent d’autres repères, ou <a href="<?php echo esc_url( fdnp_page_url( 'contact' ) ); ?>">écrivez-nous</a>.</p>
 		</aside>
 
 		<div class="faq__groups">

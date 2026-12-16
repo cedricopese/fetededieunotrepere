@@ -331,6 +331,7 @@ function fdnp_get_nav_items() {
 			array( 'label' => 'Personnages', 'url' => fdnp_page_url( 'personnages' ), 'desc' => 'Celles et ceux qui ont écrit, plaidé, témoigné' ),
 			array( 'label' => 'À propos', 'url' => fdnp_page_url( 'a-propos' ), 'desc' => 'Le projet, les sources, la chronologie' ),
 			array( 'label' => 'FAQ', 'url' => fdnp_page_url( 'faq' ), 'desc' => 'Lire, comprendre, citer' ),
+			array( 'label' => 'Contact', 'url' => fdnp_page_url( 'contact' ), 'desc' => 'Une question, une remarque, écrire au site' ),
 		);
 	}
 	return $items;

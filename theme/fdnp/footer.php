@@ -40,6 +40,7 @@ $fdnp_share_text = rawurlencode( 'Fête de Dieu Notre Père — recueil de lettr
 				<li><a class="text-link" href="<?php echo esc_url( fdnp_page_url( 'personnages' ) ); ?>">Personnages</a></li>
 				<li><a class="text-link" href="<?php echo esc_url( fdnp_page_url( 'a-propos' ) ); ?>">À propos &amp; chronologie</a></li>
 				<li><a class="text-link" href="<?php echo esc_url( fdnp_page_url( 'faq' ) ); ?>">Questions fréquentes</a></li>
+				<li><a class="text-link" href="<?php echo esc_url( fdnp_page_url( 'contact' ) ); ?>">Contact</a></li>
 			</ul>
 		</nav>
 
@@ -77,7 +78,7 @@ $fdnp_share_text = rawurlencode( 'Fête de Dieu Notre Père — recueil de lettr
 
 	<div class="site-foot__bottom">
 		<p>© <?php echo esc_html( gmdate( 'Y' ) ); ?> Fête de Dieu Notre Père</p>
-		<p class="site-foot__legal"><a href="<?php echo esc_url( fdnp_page_url( 'faq' ) ); ?>">Questions fréquentes</a> <span>·</span> <a href="<?php echo esc_url( fdnp_page_url( 'a-propos' ) ); ?>">Sources &amp; indépendance</a> <span>·</span> <a href="<?php echo esc_url( fdnp_page_url( 'mentions-legales' ) ); ?>">Mentions légales</a> <span>·</span> <a href="<?php echo esc_url( fdnp_page_url( 'politique-de-confidentialite' ) ); ?>">Politique de confidentialité</a></p>
+		<p class="site-foot__legal"><a href="<?php echo esc_url( fdnp_page_url( 'faq' ) ); ?>">Questions fréquentes</a> <span>·</span> <a href="<?php echo esc_url( fdnp_page_url( 'contact' ) ); ?>">Contact</a> <span>·</span> <a href="<?php echo esc_url( fdnp_page_url( 'mentions-legales' ) ); ?>">Mentions légales</a> <span>·</span> <a href="<?php echo esc_url( fdnp_page_url( 'politique-de-confidentialite' ) ); ?>">Politique de confidentialité</a></p>
 	</div>
 </footer>
 </div><!-- /.fdnp-rolly-scene -->

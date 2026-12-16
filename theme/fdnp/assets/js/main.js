@@ -20,6 +20,7 @@
 	var marqueeTween = null;
 	var postRollyFns = [];
 	var postRollyPending = false;
+	var contactStatusPending = false;
 
 	function onPostRolly(fn) {
 		if (typeof fn === 'function') {
@@ -439,6 +440,24 @@
 	function scrollToTarget(target) {
 		var top = target.getBoundingClientRect().top + window.pageYOffset - 128;
 		window.scrollTo({ top: top, behavior: reduceMotion ? 'auto' : 'smooth' });
+	}
+
+	// Après envoi du formulaire de contact, amener le message de statut dans la vue
+	// une fois les polices, la page et Rolly prêts (position calculée hors transformations).
+	function initContactStatusScroll() {
+		var statusEl = doc.getElementById('contact-status');
+		if (!statusEl) {
+			return;
+		}
+		var hasStatus = false;
+		try {
+			hasStatus = new URLSearchParams( window.location.search ).has( 'fdnp_contact' );
+		} catch ( err ) {
+			hasStatus = /[?&]fdnp_contact=/.test( window.location.search );
+		}
+		if ( hasStatus ) {
+			contactStatusPending = true;
+		}
 	}
 
 	/* --------------------------------------------------------------
@@ -916,7 +935,26 @@
 			}
 		});
 		Promise.all([fontsReady, loadReady]).then(function () {
-			window.setTimeout(start, 30);
+			window.setTimeout(function () {
+				start();
+				window.setTimeout(function () {
+					if (!contactStatusPending) {
+						return;
+					}
+					contactStatusPending = false;
+					var el = doc.getElementById('contact-status');
+					if (!el) {
+						return;
+					}
+					var y = 0;
+					var node = el;
+					while (node) {
+						y += node.offsetTop || 0;
+						node = node.offsetParent;
+					}
+					window.scrollTo(0, Math.max(0, y - 128));
+				}, 140);
+			}, 30);
 		});
 		// Sur redimensionnement, on rafraîchit les mesures (sans détruire Rolly).
 		window.addEventListener('resize', function () {
@@ -4083,6 +4121,7 @@
 			sommaire: 'Sommaire des lettres',
 			about: 'À propos',
 			faq: 'FAQ',
+			contact: 'Contact',
 			personnages: 'Personnages',
 			personnage: 'Fiche personnage',
 			letter: 'Lettre',
@@ -5318,6 +5357,7 @@
 		initBrandReveals();
 		initVeil();
 		initAnchors();
+		initContactStatusScroll();
 		initAccordions();
 		initTocFilter();
 		initPersoFilter();

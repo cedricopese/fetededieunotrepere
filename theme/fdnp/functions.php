@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'FDNP_VERSION', '1.6.6' );
+define( 'FDNP_VERSION', '1.6.7' );
 
 require_once get_template_directory() . '/inc/setup.php';
 require_once get_template_directory() . '/inc/features.php';
@@ -319,3 +319,84 @@ function fdnp_handle_newsletter() {
 }
 add_action( 'admin_post_nopriv_fdnp_newsletter', 'fdnp_handle_newsletter' );
 add_action( 'admin_post_fdnp_newsletter', 'fdnp_handle_newsletter' );
+
+/**
+ * Traite l’envoi du formulaire de contact et l’envoie par e-mail à l’adresse du site.
+ */
+function fdnp_handle_contact() {
+	$contact_url = remove_query_arg( array( 'fdnp_contact', 'fdnp_reason' ), fdnp_page_url( 'contact' ) );
+
+	$fail = function ( $reason ) use ( $contact_url ) {
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'fdnp_contact' => 'error',
+					'fdnp_reason'  => $reason,
+				),
+				$contact_url
+			)
+		);
+		exit;
+	};
+
+	$nonce = isset( $_POST['fdnp_contact_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['fdnp_contact_nonce'] ) ) : '';
+	if ( ! wp_verify_nonce( $nonce, 'fdnp_contact' ) ) {
+		$fail( 'nonce' );
+	}
+
+	// Piège à robots : le champ caché doit rester vide.
+	$website = isset( $_POST['website'] ) ? trim( (string) wp_unslash( $_POST['website'] ) ) : '';
+	if ( '' !== $website ) {
+		wp_safe_redirect( add_query_arg( 'fdnp_contact', 'ok', $contact_url ) );
+		exit;
+	}
+
+	// Limitation simple : un message toutes les 20 secondes par adresse IP.
+	$ip  = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+	$key = 'fdnp_contact_wait_' . md5( $ip );
+	if ( get_transient( $key ) ) {
+		$fail( 'wait' );
+	}
+
+	$name    = isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : '';
+	$email   = isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '';
+	$subject = isset( $_POST['subject'] ) ? sanitize_text_field( wp_unslash( $_POST['subject'] ) ) : '';
+	$message = isset( $_POST['message'] ) ? sanitize_textarea_field( wp_unslash( $_POST['message'] ) ) : '';
+	$consent = isset( $_POST['consent'] ) ? sanitize_key( wp_unslash( $_POST['consent'] ) ) : '';
+
+	$name    = mb_substr( $name, 0, 120 );
+	$subject = mb_substr( $subject, 0, 160 );
+	$message = mb_substr( $message, 0, 5000 );
+
+	if ( '' === $name || '' === $subject || '' === $message || '1' !== $consent ) {
+		$fail( 'fields' );
+	}
+	if ( ! is_email( $email ) ) {
+		$fail( 'email' );
+	}
+
+	$to          = 'contact@fetededieunotrepere.fr';
+	$mail_subject = '[Contact — Fête de Dieu Notre Père] ' . $subject;
+	$body        = "Nouveau message envoyé depuis le formulaire de contact du site.\n\n"
+		. 'Nom : ' . $name . "\n"
+		. 'E-mail : ' . $email . "\n"
+		. 'Objet : ' . $subject . "\n\n"
+		. "Message :\n" . $message . "\n\n"
+		. '—' . "\n"
+		. 'Envoyé le ' . date_i18n( 'j F Y à H:i' ) . "\n"
+		. 'Depuis : ' . home_url( '/' );
+	$headers     = array(
+		'Reply-To: ' . $name . ' <' . $email . '>',
+		'Content-Type: text/plain; charset=UTF-8',
+	);
+
+	if ( ! wp_mail( $to, $mail_subject, $body, $headers ) ) {
+		$fail( 'send' );
+	}
+
+	set_transient( $key, 1, 20 );
+	wp_safe_redirect( add_query_arg( 'fdnp_contact', 'ok', $contact_url ) );
+	exit;
+}
+add_action( 'admin_post_nopriv_fdnp_contact', 'fdnp_handle_contact' );
+add_action( 'admin_post_fdnp_contact', 'fdnp_handle_contact' );

@@ -43,6 +43,8 @@ function fdnp_after_switch_theme() {
 	fdnp_install_years();
 	fdnp_install_pages();
 	fdnp_install_menu();
+	fdnp_ensure_contact_page();
+	fdnp_ensure_contact_menu_item();
 	fdnp_install_personnages();
 	flush_rewrite_rules();
 }
@@ -136,6 +138,7 @@ function fdnp_install_pages() {
 		'personnages'          => array( 'title' => 'Personnages', 'template' => 'page-personnages.php' ),
 		'a-propos'             => array( 'title' => 'À propos', 'template' => 'page-a-propos.php' ),
 		'faq'                  => array( 'title' => 'FAQ', 'template' => 'page-faq.php' ),
+		'contact'              => array( 'title' => 'Contact', 'template' => 'page-contact.php' ),
 	);
 
 	$ids = array();
@@ -199,6 +202,7 @@ function fdnp_install_menu() {
 			'Personnages' => array( 'url' => fdnp_page_url( 'personnages' ), 'desc' => 'Celles et ceux qui ont écrit, plaidé, témoigné' ),
 			'À propos'    => array( 'url' => fdnp_page_url( 'a-propos' ), 'desc' => 'Le projet, les sources, la chronologie' ),
 			'FAQ'         => array( 'url' => fdnp_page_url( 'faq' ), 'desc' => 'Lire, comprendre, citer' ),
+			'Contact'     => array( 'url' => fdnp_page_url( 'contact' ), 'desc' => 'Une question, une remarque, écrire au site' ),
 		);
 		foreach ( $pages as $label => $data ) {
 			wp_update_nav_menu_item(
@@ -218,6 +222,73 @@ function fdnp_install_menu() {
 	}
 	$locations['primary'] = $menu_id;
 	set_theme_mod( 'nav_menu_locations', $locations );
+}
+
+/**
+ * Garantit l’existence de la page Contact et son gabarit.
+ *
+ * @return int ID de la page (0 en cas d’échec).
+ */
+function fdnp_ensure_contact_page() {
+	$page = get_page_by_path( 'contact', OBJECT, 'page' );
+	if ( $page ) {
+		$id = (int) $page->ID;
+		if ( 'publish' !== $page->post_status ) {
+			wp_update_post( array( 'ID' => $id, 'post_status' => 'publish' ) );
+		}
+	} else {
+		$id = wp_insert_post(
+			array(
+				'post_type'      => 'page',
+				'post_status'    => 'publish',
+				'post_title'     => 'Contact',
+				'post_name'      => 'contact',
+				'post_content'   => '',
+				'comment_status' => 'closed',
+				'ping_status'    => 'closed',
+			)
+		);
+	}
+	if ( $id && ! is_wp_error( $id ) ) {
+		update_post_meta( (int) $id, '_wp_page_template', 'page-contact.php' );
+		return (int) $id;
+	}
+	return 0;
+}
+
+/**
+ * Ajoute l’entrée « Contact » au menu principal si elle n’y est pas déjà.
+ */
+function fdnp_ensure_contact_menu_item() {
+	$locations = get_nav_menu_locations();
+	if ( empty( $locations['primary'] ) ) {
+		return;
+	}
+	$menu_id = (int) $locations['primary'];
+	$items   = wp_get_nav_menu_items( $menu_id );
+	if ( is_array( $items ) ) {
+		foreach ( $items as $item ) {
+			if ( (int) $item->menu_item_parent !== 0 ) {
+				continue;
+			}
+			$title = trim( wp_strip_all_tags( (string) $item->title ) );
+			$url   = (string) $item->url;
+			if ( false !== stripos( $title, 'contact' ) || false !== strpos( $url, '/contact' ) ) {
+				return;
+			}
+		}
+	}
+	wp_update_nav_menu_item(
+		$menu_id,
+		0,
+		array(
+			'menu-item-title'       => 'Contact',
+			'menu-item-url'         => fdnp_page_url( 'contact' ),
+			'menu-item-description' => 'Une question, une remarque, écrire au site',
+			'menu-item-status'      => 'publish',
+			'menu-item-type'        => 'custom',
+		)
+	);
 }
 
 /**
