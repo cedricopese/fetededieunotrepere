@@ -192,19 +192,20 @@ function fdnp_default_palette() {
  * @return string
  */
 function fdnp_palette_label( $key ) {
+	// Libellés de repli : l’éditeur DEV affiche dynamiquement « Couleur #HEX ».
 	$labels = array(
-		'paper'        => 'Fond principal',
-		'paper-2'      => 'Fond secondaire',
-		'sand'         => 'Fond alterné',
-		'cream'        => 'Fond clair',
-		'ink'          => 'Texte principal',
-		'ink-soft'     => 'Texte secondaire',
-		'muted'        => 'Texte atténué',
-		'flame'        => 'Accent principal',
-		'flame-dark'   => 'Accent principal soutenu',
-		'saffron'      => 'Accent secondaire',
-		'saffron-deep' => 'Accent secondaire soutenu',
-		'forest'       => 'Couleur de marque',
+		'paper'        => 'Couleur 01',
+		'paper-2'      => 'Couleur 02',
+		'sand'         => 'Couleur 03',
+		'cream'        => 'Couleur 04',
+		'ink'          => 'Couleur 05',
+		'ink-soft'     => 'Couleur 06',
+		'muted'        => 'Couleur 07',
+		'flame'        => 'Couleur 08',
+		'flame-dark'   => 'Couleur 09',
+		'saffron'      => 'Couleur 10',
+		'saffron-deep' => 'Couleur 11',
+		'forest'       => 'Couleur 12',
 	);
 	return isset( $labels[ $key ] ) ? $labels[ $key ] : $key;
 }
@@ -987,13 +988,14 @@ function fdnp_install_legal_pages( $overwrite = false ) {
 	$email_html  = '<a href="mailto:' . esc_attr( $email ) . '">' . esc_html( $email ) . '</a>';
 	$privacy_url = home_url( '/politique-de-confidentialite/' );
 	$updated     = date_i18n( 'j F Y' );
-	$publisher   = 'Cédric Opese';
-	$site_manager = 'Olivier Tavano';
+	$publisher      = 'Cédric Opese';
+	$publisher_html = '<a href="https://cedricopese.com" target="_blank" rel="noopener">Cédric Opese</a>';
+	$site_manager   = 'Olivier Tavano';
 
 	$mentions = '<h2>Éditeur du site</h2>'
 		. '<p>Le site <strong>fetededieunotrepere.fr</strong> est un site documentaire indépendant consacré aux demandes d’une fête liturgique en l’honneur de Dieu le Père. Il est édité à titre non professionnel par ' . esc_html( $site_manager ) . ', responsable du site, joignable à l’adresse suivante : ' . $email_html . '.</p>'
 		. '<h2>Responsable de la publication</h2>'
-		. '<p>Le responsable de la publication est ' . esc_html( $publisher ) . '.</p>'
+		. '<p>Le responsable de la publication est ' . $publisher_html . '.</p>'
 		. '<h2>Hébergement</h2>'
 		. '<p>Le site est hébergé par OVH SAS (OVHcloud), 2 rue Kellermann, 59100 Roubaix, France.</p>'
 		. '<h2>Propriété intellectuelle</h2>'
@@ -1071,7 +1073,7 @@ function fdnp_install_legal_pages( $overwrite = false ) {
  */
 function fdnp_maybe_upgrade_content() {
 	$version = (int) get_option( 'fdnp_content_version', 1 );
-	if ( $version >= 4 ) {
+	if ( $version >= 5 ) {
 		return;
 	}
 	if ( $version < 2 && post_type_exists( 'personnage' ) && function_exists( 'fdnp_install_personnages' ) ) {
@@ -1086,7 +1088,10 @@ function fdnp_maybe_upgrade_content() {
 			fdnp_upgrade_personnages_fields();
 		}
 	}
-	update_option( 'fdnp_content_version', 4, false );
+	if ( $version < 5 ) {
+		fdnp_install_legal_pages( true );
+	}
+	update_option( 'fdnp_content_version', 5, false );
 }
 add_action( 'init', 'fdnp_maybe_upgrade_content', 30 );
 

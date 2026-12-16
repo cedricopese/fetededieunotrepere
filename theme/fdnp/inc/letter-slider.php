@@ -173,6 +173,30 @@ function fdnp_render_letter_slide_html( $post_id ) {
 }
 
 /**
+ * Rend le HTML des sections complémentaires (personnages + autres lettres).
+ *
+ * @param int $post_id ID de la lettre.
+ * @return string
+ */
+function fdnp_render_letter_extras_html( $post_id ) {
+	$post = get_post( $post_id );
+	if ( ! $post || 'post' !== $post->post_type || 'publish' !== $post->post_status ) {
+		return '';
+	}
+	$previous_post = isset( $GLOBALS['post'] ) ? $GLOBALS['post'] : null;
+	$GLOBALS['post'] = $post;
+	setup_postdata( $post );
+	ob_start();
+	get_template_part( 'template-parts/letter-extras', null, array( 'post' => $post ) );
+	$html = ob_get_clean();
+	$GLOBALS['post'] = $previous_post;
+	if ( $previous_post ) {
+		setup_postdata( $previous_post );
+	}
+	return trim( $html );
+}
+
+/**
  * Route REST : slide d'une lettre (utilisée pour précharger les voisines).
  */
 function fdnp_register_letter_slide_route() {
@@ -200,11 +224,13 @@ function fdnp_rest_letter_slide( $request ) {
 	if ( ! $post || 'post' !== $post->post_type || 'publish' !== $post->post_status ) {
 		return new WP_Error( 'fdnp_letter_not_found', 'Lettre introuvable.', array( 'status' => 404 ) );
 	}
-	$html = fdnp_render_letter_slide_html( $id );
+	$html   = fdnp_render_letter_slide_html( $id );
+	$extras = fdnp_render_letter_extras_html( $id );
 	return rest_ensure_response(
 		array(
-			'meta' => fdnp_letter_nav_meta( $id ),
-			'html' => $html,
+			'meta'   => fdnp_letter_nav_meta( $id ),
+			'html'   => $html,
+			'extras' => $extras,
 		)
 	);
 }

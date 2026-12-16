@@ -90,16 +90,9 @@ foreach ( $wheel_slugs as $slug ) {
 </section>
 
 <section class="manifeste bg-paper" id="manifeste" data-manifeste>
-	<div class="manifeste__stage" data-manifeste-stage>
-		<div class="shell shell--wide">
-			<div class="manifeste__grid">
-			<div class="manifeste__aside" data-reveal>
-				<p class="kicker">Le recueil</p>
-				<p class="manifeste__aside-note">Un dossier de lettres, ouvert à tous.</p>
-			</div>
-			<h2 class="display display--xl manifeste__title" data-split="chars">Depuis les années 1930, des voix demandent une fête pour le Père.</h2>
-			<p class="lead manifeste__lead" data-reveal>Des fidèles, des religieuses, des prêtres, des évêques et des théologiens ont écrit à Rome pour qu’une place propre soit faite à Dieu le Père dans le calendrier liturgique.</p>
-			<div class="manifeste-wheel" data-manifeste-wheel data-reveal data-wheel-items="<?php echo esc_attr( wp_json_encode( $wheel_people ) ); ?>">
+	<div class="manifeste__pin" data-manifeste-pin>
+		<div class="manifeste__showcase" data-manifeste-showcase>
+			<div class="manifeste-wheel" data-manifeste-wheel data-wheel-items="<?php echo esc_attr( wp_json_encode( $wheel_people ) ); ?>">
 				<div class="manifeste-wheel__stage" data-wheel-stage>
 					<canvas class="manifeste-wheel__canvas" data-wheel-canvas aria-hidden="true"></canvas>
 					<span class="manifeste-wheel__hint" aria-hidden="true">Glisser ou faire défiler</span>
@@ -110,9 +103,25 @@ foreach ( $wheel_slugs as $slug ) {
 					<span class="manifeste-wheel__arrow" aria-hidden="true">→</span>
 				</a>
 			</div>
-				<div class="manifeste__more" data-reveal>
-					<p>Le recueil rassemble ces voix, leurs arguments, les réponses et les études auxquelles elles ont donné lieu. Chaque document est reproduit avec sa présentation, ses notes et ses illustrations.</p>
-					<p>Un accès libre, sans inscription : de quoi lire, étudier, citer et transmettre.</p>
+		</div>
+	</div>
+	<div class="manifeste__content">
+		<div class="shell">
+			<div class="manifeste__grid">
+				<div class="manifeste__aside" data-reveal>
+					<p class="kicker">Le recueil</p>
+					<p class="manifeste__dropcap" aria-hidden="true">D</p>
+					<p class="manifeste__aside-note">Un dossier de lettres, ouvert à tous.</p>
+				</div>
+				<div class="manifeste__body">
+					<h2 class="display display--xl manifeste__title" data-split="chars">Depuis les années 1930, des voix demandent une fête pour le Père.</h2>
+					<div class="manifeste__cols">
+						<p class="lead manifeste__lead" data-reveal>Des fidèles, des religieuses, des prêtres, des évêques et des théologiens ont écrit à Rome pour qu’une place propre soit faite à Dieu le Père dans le calendrier liturgique.</p>
+						<div class="manifeste__more" data-reveal>
+							<p>Le recueil rassemble ces voix, leurs arguments, les réponses et les études auxquelles elles ont donné lieu. Chaque document est reproduit avec sa présentation, ses notes et ses illustrations.</p>
+							<p>Un accès libre, sans inscription : de quoi lire, étudier, citer et transmettre.</p>
+						</div>
+					</div>
 				</div>
 			</div>
 		</div>

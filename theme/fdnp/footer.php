@@ -83,18 +83,6 @@ $fdnp_share_text = rawurlencode( 'Fête de Dieu Notre Père — recueil de lettr
 </div><!-- /.fdnp-rolly-scene -->
 </div><!-- /.fdnp-rolly-app -->
 
-<?php if ( is_singular( 'post' ) ) : ?>
-	<?php $fdnp_arrows = fdnp_letter_nav_meta( get_queried_object_id() ); ?>
-	<div class="letter-arrows" data-letter-arrows aria-label="Navigation entre les lettres">
-		<a class="letter-arrows__btn letter-arrows__btn--prev<?php echo $fdnp_arrows['prev'] ? '' : ' is-disabled'; ?>" href="<?php echo esc_url( $fdnp_arrows['prev'] ? $fdnp_arrows['prev']['url'] : '#' ); ?>" data-letter-prev aria-label="<?php echo esc_attr( $fdnp_arrows['prev'] ? 'Lettre précédente : ' . $fdnp_arrows['prev']['title'] : 'Aucune lettre précédente' ); ?>"<?php echo $fdnp_arrows['prev'] ? '' : ' aria-disabled="true"'; ?>>
-			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg>
-		</a>
-		<a class="letter-arrows__btn letter-arrows__btn--next<?php echo $fdnp_arrows['next'] ? '' : ' is-disabled'; ?>" href="<?php echo esc_url( $fdnp_arrows['next'] ? $fdnp_arrows['next']['url'] : '#' ); ?>" data-letter-next aria-label="<?php echo esc_attr( $fdnp_arrows['next'] ? 'Lettre suivante : ' . $fdnp_arrows['next']['title'] : 'Aucune lettre suivante' ); ?>"<?php echo $fdnp_arrows['next'] ? '' : ' aria-disabled="true"'; ?>>
-			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg>
-		</a>
-	</div>
-<?php endif; ?>
-
 <?php wp_footer(); ?>
 </body>
 </html>
