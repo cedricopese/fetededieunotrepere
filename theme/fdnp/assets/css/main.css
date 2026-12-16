@@ -7842,3 +7842,24 @@ body.menu-open .letter-arrows {
 		right: clamp(48px, 6vw, 110px);
 	}
 }
+
+/* --- Repli sans WebGL : images non cliquables et format 3/4 --- */
+.manifeste-wheel__fallback-item {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+.manifeste-wheel__fallback-item > img,
+.manifeste-wheel__fallback-item > span {
+	width: 100%;
+	aspect-ratio: 3 / 4;
+	object-fit: cover;
+	display: block;
+}
+.manifeste-wheel__fallback-item > a {
+	font-family: var(--font-display);
+	font-size: 20px;
+	line-height: 1.08;
+	color: var(--ink);
+	text-decoration: none;
+}

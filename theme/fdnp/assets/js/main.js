@@ -2226,25 +2226,26 @@
 			var fb = doc.createElement('div');
 			fb.className = 'manifeste-wheel__fallback';
 			items.forEach(function (person) {
-				var a = doc.createElement('a');
-				a.href = person.url || '#';
+				var item = doc.createElement('div');
+				item.className = 'manifeste-wheel__fallback-item';
 				if (person.photo) {
 					var img = doc.createElement('img');
 					img.src = person.photo;
 					img.alt = person.name;
 					img.loading = 'lazy';
 					img.decoding = 'async';
-					a.appendChild(img);
+					item.appendChild(img);
 				} else {
 					var sp = doc.createElement('span');
 					sp.textContent = person.initials || '';
 					sp.setAttribute('aria-hidden', 'true');
-					a.appendChild(sp);
+					item.appendChild(sp);
 				}
-				var nm = doc.createElement('strong');
+				var nm = doc.createElement('a');
+				nm.href = person.url || '#';
 				nm.textContent = person.name;
-				a.appendChild(nm);
-				fb.appendChild(a);
+				item.appendChild(nm);
+				fb.appendChild(item);
 			});
 			wrap.insertBefore(fb, nameLink);
 		}
@@ -2354,10 +2355,6 @@
 		var spinGroup = new THREE.Group();
 		tiltGroup.add(spinGroup);
 		scene.add(tiltGroup);
-		scene.add(new THREE.AmbientLight(0xffffff, 0.62));
-		var tubeLight = new THREE.DirectionalLight(0xffffff, 0.3);
-		tubeLight.position.set(3, 5, 7);
-		scene.add(tubeLight);
 
 		var cssRoot = getComputedStyle(root);
 		function cssVar(name, fallback) {
@@ -2506,18 +2503,9 @@
 			cards.push({ mesh: mesh, mat: mat, uniforms: uniforms, person: person, base: (index / items.length) * Math.PI * 2 });
 		});
 
-		// Surface du tube (visible dans les interstices entre les photos).
-		var coreGeo = new THREE.CylinderGeometry(R_tube - 0.012, R_tube - 0.012, cardH * 0.985, 72, 1, true);
-		var coreMat = new THREE.MeshStandardMaterial({
-			color: new THREE.Color(cssVar('--paper-2', '#ebe3d4')),
-			roughness: 0.95,
-			metalness: 0.0,
-			side: THREE.DoubleSide
-		});
-		var coreMesh = new THREE.Mesh(coreGeo, coreMat);
-		tiltGroup.add(coreMesh);
 
 		var mobile = !desktopMQ.matches;
+		var spinOffset = Math.PI; // rotation à 180° du carrousel vers la droite (bureau)
 		var theta = 0;
 		var omega = 0;
 		var autoOmega = 0.26;
@@ -2572,15 +2560,13 @@
 			if (mobile) {
 				spinGroup.rotation.set(0, 0, 0);
 				tiltGroup.rotation.set(0, 0, 0);
-				coreMesh.visible = false;
 				return;
 			}
-			coreMesh.visible = true;
-			spinGroup.rotation.set(0, theta, 0);
+			spinGroup.rotation.set(0, theta + spinOffset, 0);
 			for (var i = 0; i < cards.length; i++) {
 				var card = cards[i];
 				var a = card.base;
-				// Photos posées sur le tube : position autour de l'axe vertical, face tournée vers l'extérieur.
+				// Carrousel de photos en cercle autour de l'axe vertical, photos toujours à l'endroit.
 				card.mesh.position.set(Math.sin(a) * R_tube, 0, Math.cos(a) * R_tube);
 				card.mesh.rotation.set(0, a, 0);
 			}
@@ -2739,8 +2725,7 @@
 					}
 				}
 			} else {
-				// Tube vertical 3D : photos enroulées autour du cylindre, perspective et vacillement souris.
-				coreMesh.visible = true;
+				// Carrousel 3D sans tube : photos tournées vers l'extérieur, perspective et vacillement souris.
 				for (var k = 0; k < 2; k++) {
 					var key = k === 0 ? 'x' : 'y';
 					var target = k === 0 ? tiltTarget.x : tiltTarget.y;
@@ -2751,7 +2736,7 @@
 				tiltNow.y = clamp(tiltNow.y, -0.2, 0.2);
 				tiltGroup.rotation.x = baseTiltX + tiltNow.x;
 				tiltGroup.rotation.y = baseTiltY + tiltNow.y;
-				spinGroup.rotation.set(0, theta, 0);
+				spinGroup.rotation.set(0, theta + spinOffset, 0);
 				tiltGroup.updateMatrixWorld(true);
 				var minDist = Infinity;
 				var maxDist = -Infinity;
@@ -2774,7 +2759,7 @@
 					cd.mesh.renderOrder = Math.round((dists[n].z + 20) * 100);
 					cd.visible = true;
 					// Carte active : celle qui fait face au lecteur au centre du tube.
-					var ang = Math.atan2(Math.sin(cd.base + theta), Math.cos(cd.base + theta));
+					var ang = Math.atan2(Math.sin(cd.base + theta + spinOffset), Math.cos(cd.base + theta + spinOffset));
 					var absAng = Math.abs(ang);
 					if (absAng < bestAngleAbs) {
 						bestAngleAbs = absAng;
@@ -2910,17 +2895,7 @@
 			dragging = false;
 			wrap.classList.remove('is-dragging');
 			dragTargetOmega = 0;
-			if (moved < 7 && e && e.type === 'pointerup') {
-				var person = items[activeIdx];
-				if (person && person.url) {
-					var link = doc.createElement('a');
-					link.href = person.url;
-					link.style.display = 'none';
-					doc.body.appendChild(link);
-					link.click();
-					link.remove();
-				}
-			}
+			// Aucun lien sur les images du carrousel : le clic ne déclenche aucune navigation.
 			try {
 				if (pointerId !== null && stage.releasePointerCapture) {
 					stage.releasePointerCapture(pointerId);
