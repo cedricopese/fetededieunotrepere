@@ -8064,3 +8064,144 @@ body.menu-open .letter-arrows {
 		box-sizing: border-box;
 	}
 }
+/* ==========================================================================
+   AJUSTEMENTS 1.6.5 — Manifeste plein écran (100vh), carrousel élargi (45 %),
+   texte à droite (55 %), suppression du grand D, carte des noms positionnable
+   ========================================================================== */
+@media (min-width: 1121px) {
+	.manifeste {
+		display: grid;
+		grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+		align-items: stretch;
+		height: 100vh;
+		min-height: 100vh;
+		max-height: 100vh;
+		padding: 0;
+		overflow: hidden;
+	}
+	.manifeste__pin {
+		display: block;
+		position: relative;
+		grid-column: 1;
+		grid-row: 1;
+		width: 100%;
+		min-width: 0;
+		height: 100vh;
+		max-height: 100vh;
+	}
+	.manifeste__showcase {
+		position: relative;
+		width: 100%;
+		height: 100vh;
+		overflow: hidden;
+		will-change: auto;
+		transform: none !important;
+	}
+	.manifeste__content {
+		grid-column: 2;
+		grid-row: 1;
+		min-width: 0;
+		height: 100vh;
+		padding: clamp(24px, 5vh, 72px) 0;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		overflow: hidden;
+	}
+	.manifeste__grid { display: block; }
+	.manifeste__aside { display: none; }
+	.manifeste__body { width: 100%; max-width: none; }
+	.manifeste__title {
+		font-size: clamp(2.3rem, min(5.8vw, 8.6vh), 6rem);
+		line-height: 0.97;
+		margin: 0 0 clamp(18px, 4vh, 56px);
+	}
+	.manifeste__cols {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: clamp(24px, 3.2vw, 48px);
+		align-items: start;
+	}
+	.manifeste__lead,
+	.manifeste__cols .lead {
+		font-size: clamp(1.35rem, min(2.2vw, 3.35vh), 2.55rem);
+		line-height: 1.2;
+		margin: 0;
+	}
+	.manifeste__cols p,
+	.manifeste__more p {
+		font-size: clamp(15px, min(1.55vw, 2.45vh), 22px);
+		line-height: 1.55;
+		margin: 0 0 0.9em;
+	}
+	.manifeste-wheel {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		max-width: none;
+		height: 100%;
+		min-width: 0;
+		margin: 0;
+		justify-self: auto;
+		align-self: auto;
+	}
+	.manifeste-wheel__stage {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 100%;
+		height: 100%;
+		max-width: none;
+		cursor: grab;
+		touch-action: pan-y;
+		user-select: none;
+		-webkit-user-select: none;
+	}
+	.manifeste-wheel:not(.is-fallback) .manifeste-wheel__name {
+		left: var(--wheel-name-x, calc(50% - 136px));
+		top: var(--wheel-name-y, calc(93% - 41px));
+		right: auto;
+		bottom: auto;
+		transform: none;
+		width: min(272px, calc(100% - 32px));
+		max-width: none;
+		min-width: 0;
+		padding: 11px 14px 12px;
+		gap: 3px;
+		box-sizing: border-box;
+	}
+	.manifeste-wheel:not(.is-fallback) .manifeste-wheel__name.is-switching {
+		transform: translateY(6px);
+	}
+	.manifeste-wheel__arrow { display: none; }
+}
+
+/* --- DEV 1.6.5 : sélecteur de disposition géométrique --- */
+.fdnp-dev-wheel__selectrow {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+	margin: 2px 0 9px;
+}
+.fdnp-dev-wheel__selectrow > span {
+	font-family: var(--font-body);
+	font-size: 9px;
+	font-weight: 600;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+.fdnp-dev-panel select[data-wheel-select] {
+	width: 100%;
+	border: 1px solid var(--line-strong);
+	border-radius: 0;
+	background: var(--paper);
+	padding: 6px 8px;
+	font-family: var(--font-body);
+	font-size: 11px;
+	font-weight: 500;
+	color: var(--ink);
+	outline: none;
+	cursor: pointer;
+}
+.fdnp-dev-panel select[data-wheel-select]:focus { border-color: var(--flame); }

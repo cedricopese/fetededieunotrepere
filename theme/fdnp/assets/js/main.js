@@ -2232,12 +2232,20 @@
 			objScaleX: 1, objScaleY: 1, objScaleZ: 1,
 			photoPosX: 0, photoPosY: 0, photoPosZ: 0,
 			photoRotX: 0, photoRotY: 0, photoRotZ: 0,
-			photoScaleX: 1, photoScaleY: 1, photoScaleZ: 1
+			photoScaleX: 1, photoScaleY: 1, photoScaleZ: 1,
+			layout: 'ring', radius: 1.7, dof: 50,
+			ribbonTwist: 60, ribbonCurve: 0.45, turns: 1.5, layoutHeight: 1.4,
+			nameX: 50, nameY: 93
 		};
 		function normalizeWheel3D(src) {
 			var out = {};
 			var obj = src && typeof src === 'object' ? src : {};
 			Object.keys(wheel3DDefaults).forEach(function (key) {
+				if (key === 'layout') {
+					var lv = typeof obj.layout === 'string' ? obj.layout : '';
+					out.layout = ['ring', 'ribbon', 'spiral', 'helix', 'coverflow'].indexOf(lv) >= 0 ? lv : 'ring';
+					return;
+				}
 				if (key === 'camZ') {
 					if (Object.prototype.hasOwnProperty.call(obj, 'camZ')) {
 						if (obj.camZ === null || obj.camZ === '') {
@@ -2265,6 +2273,18 @@
 				}
 			} catch (err) {}
 		}
+		function applyNameCardPosition() {
+			// Position en pixels calculée sur le centre de la carte (indépendante des transforms GSAP).
+			var w = wrap.clientWidth || 1;
+			var h = wrap.clientHeight || 1;
+			var nw = nameLink && nameLink.offsetWidth ? nameLink.offsetWidth : 272;
+			var nh = nameLink && nameLink.offsetHeight ? nameLink.offsetHeight : 81;
+			var x = clamp(wheel3D.nameX, 0, 100) / 100 * w - nw / 2;
+			var y = clamp(wheel3D.nameY, 0, 100) / 100 * h - nh / 2;
+			wrap.style.setProperty('--wheel-name-x', x.toFixed(1) + 'px');
+			wrap.style.setProperty('--wheel-name-y', y.toFixed(1) + 'px');
+		}
+		applyNameCardPosition();
 		var autoCameraZ = 3.45;
 		function round3D(v) {
 			return Math.round((parseFloat(v) || 0) * 1000) / 1000;
@@ -2284,9 +2304,22 @@
 					scale: { x: round3D(wheel3D.objScaleX), y: round3D(wheel3D.objScaleY), z: round3D(wheel3D.objScaleZ) }
 				},
 				photos: {
-					position: { x: round3D(wheel3D.photoPosX), y: round3D(wheel3D.photoPosY), z: round3D(wheel3D.photoPosZ) },
-					rotationDeg: { x: round3D(wheel3D.photoRotX), y: round3D(wheel3D.photoRotY), z: round3D(wheel3D.photoRotZ) },
-					scale: { x: round3D(wheel3D.photoScaleX), y: round3D(wheel3D.photoScaleY), z: round3D(wheel3D.photoScaleZ) }
+					positionLocal: { x: round3D(wheel3D.photoPosX), y: round3D(wheel3D.photoPosY), z: round3D(wheel3D.photoPosZ) },
+					rotationDegLocal: { x: round3D(wheel3D.photoRotX), y: round3D(wheel3D.photoRotY), z: round3D(wheel3D.photoRotZ) },
+					scaleLocal: { x: round3D(wheel3D.photoScaleX), y: round3D(wheel3D.photoScaleY), z: round3D(wheel3D.photoScaleZ) }
+				},
+				carousel: {
+					layout: wheel3D.layout,
+					radius: round3D(clamp(wheel3D.radius, 0.2, 8)),
+					depthOfField: round3D(clamp(wheel3D.dof, 0, 100)),
+					ribbonTwistDeg: round3D(wheel3D.ribbonTwist),
+					ribbonCurve: round3D(wheel3D.ribbonCurve),
+					turns: round3D(wheel3D.turns),
+					layoutHeight: round3D(wheel3D.layoutHeight)
+				},
+				nameCard: {
+					xPct: round3D(clamp(wheel3D.nameX, 0, 100)),
+					yPct: round3D(clamp(wheel3D.nameY, 0, 100))
 				},
 				meta: {
 					viewport: (window.innerWidth || 0) + 'x' + (window.innerHeight || 0),
@@ -2366,6 +2399,7 @@
 				nameLink.setAttribute('aria-label', 'Voir la fiche de ' + person.name);
 				nameLink.style.visibility = 'visible';
 			}
+			applyNameCardPosition();
 		}
 
 		function animateLabelIn() {
@@ -2621,6 +2655,11 @@
 		var baseTiltX = 0.01;
 		var baseTiltY = -0.045;
 		var tmpVec = new THREE.Vector3();
+		var baseEuler = new THREE.Euler();
+		var localEuler = new THREE.Euler();
+		var baseQuat = new THREE.Quaternion();
+		var localQuat = new THREE.Quaternion();
+		var localOffset = new THREE.Vector3();
 		var pinState = {
 			active: false,
 			wasPinned: false,
@@ -2651,35 +2690,42 @@
 		}
 
 		function layoutCards() {
+			// Les positions sont recalculées chaque frame dans updateWheel selon la disposition choisie.
+			spinGroup.rotation.set(0, 0, 0);
 			if (mobile) {
-				spinGroup.rotation.set(0, 0, 0);
 				tiltGroup.rotation.set(0, 0, 0);
 				objectGroup.position.set(0, 0, 0);
 				objectGroup.rotation.set(0, 0, 0);
 				objectGroup.scale.set(1, 1, 1);
-				return;
-			}
-			spinGroup.rotation.set(0, theta + spinOffset, 0);
-			for (var i = 0; i < cards.length; i++) {
-				var card = cards[i];
-				var a = card.base;
-				// Carrousel de photos en cercle autour de l'axe vertical, photos toujours à l'endroit.
-				card.mesh.position.set(Math.sin(a) * R_tube, 0, Math.cos(a) * R_tube);
-				card.mesh.rotation.set(0, a, 0);
 			}
 		}
 
 		function getAutoCameraZ(fovDeg) {
 			var tanV = Math.tan((fovDeg * Math.PI / 180) / 2);
 			var tanH = tanV * Math.max(0.05, camera.aspect);
-			var fit = 1.18;
-			var distH = R_tube + (cardH / 2) * fit / tanV;
-			// Colonne étroite (1/4 de section) : la photo avant occupe la largeur disponible.
-			var fitW = 1.28;
-			var distFrontW = R_tube + (cardW / 2) * fitW / tanH;
-			var distRingW = outerR * fit / tanH;
-			var distW = camera.aspect < 1.05 ? distFrontW : Math.max(distFrontW, distRingW);
-			return Math.max(distH, distW);
+			var R = clamp(wheel3D.radius, 0.2, 8);
+			var layout = wheel3D.layout || 'ring';
+			var fitCardW = 1.28;
+			var fitCardH = 1.42;
+			var distCardW = (cardW / 2) * fitCardW / tanH;
+			var distCardH = (cardH / 2) * fitCardH / tanV;
+			if (layout === 'ribbon' || layout === 'coverflow') {
+				var visibleCards = layout === 'coverflow' ? 2.15 : 1.72;
+				var dHoriz = (cardW * visibleCards / 2) * 1.06 / tanH;
+				return Math.max(dHoriz, distCardH, 0.5);
+			}
+			if (layout === 'helix') {
+				var spanY = Math.abs(clamp(wheel3D.layoutHeight, 0.3, 3.5)) + cardH;
+				var distHelix = (spanY / 2) * 1.18 / tanV;
+				return Math.max(R + distCardW, distHelix);
+			}
+			// Anneau & spirale : la photo avant occupe la largeur / hauteur disponible.
+			var dist = R + Math.max(distCardW, distCardH);
+			if (camera.aspect >= 1.05) {
+				var distRing = (R + cardW * 0.35) * 1.12 / tanH;
+				dist = Math.max(dist, distRing);
+			}
+			return dist;
 		}
 		function applyDebugCamera() {
 			if (mobile) {
@@ -2719,6 +2765,7 @@
 				applyDebugCamera();
 			}
 			layoutCards();
+			applyNameCardPosition();
 		}
 		if (!desktopMQ.matches) {
 			// Place la roue entre le chapeau et la suite sur mobile avant le premier rendu.
@@ -2764,6 +2811,7 @@
 				return;
 			}
 			wheel3D = normalizeWheel3D(e.detail);
+			applyNameCardPosition();
 			if (!mobile) {
 				applyDebugCamera();
 			}
@@ -2782,49 +2830,14 @@
 			if (!section || !pinEl || !showcase) {
 				return;
 			}
-			if (mobile) {
-				if (showcase) {
-					showcase.style.transform = '';
-				}
-				pinState.active = false;
-				pinState.wasPinned = false;
-				pinState.completed = false;
-				pinState.autoAccum = 0;
-				pinState.s = 0;
-				autoEnabled = !dragging;
-				return;
-			}
-			if (wrap.parentNode !== showcase) {
-				showcase.appendChild(wrap);
-			}
-			var rect = pinEl.getBoundingClientRect();
-			var vh = window.innerHeight || 1;
-			var maxDelta = Math.max(0, pinEl.offsetHeight - showcase.offsetHeight);
-			var delta = clamp(-rect.top, 0, maxDelta);
-			showcase.style.transform = 'translate3d(0,' + delta.toFixed(2) + 'px,0)';
-			var active = rect.top <= 0.5 && rect.bottom >= vh - 1 && maxDelta > 1;
-			var s = maxDelta > 1 ? clamp(-rect.top / maxDelta, 0, 1) : 0;
-			if (rect.top > 1) {
-				pinState.completed = false;
-				pinState.autoAccum = 0;
-				autoEnabled = !dragging;
-			}
-			if (active) {
-				if (!pinState.wasPinned) {
-					pinState.wasPinned = true;
-					if (!pinState.completed) {
-						pinState.entryTheta = theta;
-						pinState.autoAccum = 0;
-						pinState.lastS = s;
-					}
-				}
-				pinState.active = true;
-				pinState.s = s;
-			} else {
-				pinState.wasPinned = false;
-				pinState.active = false;
-				pinState.s = s;
-			}
+			// Section plein écran (100vh) : plus d'épinglage ni de translation au scroll.
+			showcase.style.transform = '';
+			pinState.active = false;
+			pinState.wasPinned = false;
+			pinState.completed = true;
+			pinState.autoAccum = 0;
+			pinState.s = 0;
+			autoEnabled = !dragging;
 		}
 		onPostRolly(updatePin);
 		updatePin();
@@ -2832,32 +2845,27 @@
 		function updateWheel(dt) {
 			var desktop = !mobile;
 			var bestIdx = 0;
-			// Groupe des photos : un seul set position / rotation / échelle pour toutes les photos.
-			photoGroup.position.set(wheel3D.photoPosX, wheel3D.photoPosY, wheel3D.photoPosZ);
-			photoGroup.rotation.set(
-				wheel3D.photoRotX * Math.PI / 180,
-				wheel3D.photoRotY * Math.PI / 180,
-				wheel3D.photoRotZ * Math.PI / 180
-			);
-			photoGroup.scale.set(wheel3D.photoScaleX, wheel3D.photoScaleY, wheel3D.photoScaleZ);
+			var dofK = clamp(wheel3D.dof, 0, 100) / 50;
 			if (mobile) {
 				// Roue horizontale mobile : cartes droites autour d'un axe vertical.
 				var frontZ = R_horiz * 0.45;
 				var backZ = -R_horiz * 1.55;
 				var range = Math.max(0.001, frontZ - backZ);
 				var bestCardZ = -Infinity;
+				localEuler.set(wheel3D.photoRotX * Math.PI / 180, wheel3D.photoRotY * Math.PI / 180, wheel3D.photoRotZ * Math.PI / 180, 'XYZ');
 				for (var i = 0; i < cards.length; i++) {
 					var card = cards[i];
 					var a = card.base + theta - Math.PI / 2;
 					var z = Math.cos(a) * R_horiz - R_horiz * 0.55;
-					card.mesh.position.set(Math.sin(a) * R_horiz, 0, z);
-					card.mesh.rotation.set(0, 0, 0);
+					card.mesh.position.set(Math.sin(a) * R_horiz + wheel3D.photoPosX, wheel3D.photoPosY, z + wheel3D.photoPosZ);
+					card.mesh.quaternion.setFromEuler(localEuler);
 					var depth = clamp((frontZ - z) / range, 0, 1);
 					var focus = 1 - depth;
-					card.uniforms.uBlur.value = depth * depth * 0.015;
-					card.uniforms.uFog.value = Math.pow(depth, 1.15) * 0.6;
+					card.uniforms.uBlur.value = depth * depth * 0.015 * dofK;
+					card.uniforms.uFog.value = Math.pow(depth, 1.15) * 0.6 * dofK;
 					card.uniforms.uOpacity.value = clamp(0.26 + focus * 0.74, 0.26, 1);
-					card.mesh.scale.setScalar(0.88 + focus * 0.12);
+					var baseS = 0.88 + focus * 0.12;
+					card.mesh.scale.set(baseS * wheel3D.photoScaleX, baseS * wheel3D.photoScaleY, baseS * wheel3D.photoScaleZ);
 					card.mesh.renderOrder = Math.round((z - backZ) * 100);
 					card.visible = depth < 0.965;
 					if (z > bestCardZ) {
@@ -2866,7 +2874,7 @@
 					}
 				}
 			} else {
-				// Carrousel 3D sans tube : transformation objet réglable (DEV) + perspective et vacillement souris.
+				// Objet carrousel (groupe entier) : réglages DEV appliqués autour du centre.
 				objectGroup.position.set(wheel3D.objPosX, wheel3D.objPosY, wheel3D.objPosZ);
 				objectGroup.rotation.set(
 					wheel3D.objRotX * Math.PI / 180,
@@ -2884,36 +2892,96 @@
 				tiltNow.y = clamp(tiltNow.y, -0.2, 0.2);
 				tiltGroup.rotation.x = baseTiltX + tiltNow.x;
 				tiltGroup.rotation.y = baseTiltY + tiltNow.y;
-				spinGroup.rotation.set(0, theta + spinOffset, 0);
+
+				var R = clamp(wheel3D.radius, 0.2, 8);
+				var layout = wheel3D.layout || 'ring';
+				var turns = clamp(wheel3D.turns, 0.25, 6);
+				var layoutH = clamp(wheel3D.layoutHeight, 0.1, 5);
+				var twistRad = wheel3D.ribbonTwist * Math.PI / 180;
+				var curve = clamp(wheel3D.ribbonCurve, 0, 2);
+				var spacing = cardW * 1.16;
+				var N = cards.length;
+				var bestScore = -Infinity;
+				localEuler.set(wheel3D.photoRotX * Math.PI / 180, wheel3D.photoRotY * Math.PI / 180, wheel3D.photoRotZ * Math.PI / 180, 'XYZ');
+				localQuat.setFromEuler(localEuler);
+				for (var n = 0; n < N; n++) {
+					var cd = cards[n];
+					var px = 0, py = 0, pz = 0, bx = 0, by = 0, bz = 0;
+					var score = -Infinity;
+					if (layout === 'ribbon' || layout === 'coverflow') {
+						var shift = theta * N / (Math.PI * 2);
+						var raw = ((n + shift) % N + N) % N;
+						if (raw > N / 2) { raw -= N; }
+						score = -Math.abs(raw);
+						if (layout === 'ribbon') {
+							px = raw * spacing;
+							var rq = clamp(px / (spacing * 2.4), -1.6, 1.6);
+							pz = curve * Math.sin(rq * Math.PI * 0.9);
+							py = -Math.abs(rq) * curve * 0.10;
+							var slope = curve * Math.cos(rq * Math.PI * 0.9) * (Math.PI * 0.9) / (spacing * 2.4);
+							by = -Math.atan(slope);
+							bx = twistRad * clamp(rq / 0.9, -1.2, 1.2);
+						} else {
+							px = raw * spacing * 0.62;
+							pz = -Math.abs(raw) * 0.26;
+							by = -clamp(raw * 0.42, -1.05, 1.05);
+						}
+					} else if (layout === 'helix') {
+						var th = N > 1 ? (n / (N - 1)) - 0.5 : 0;
+						var ah = th * turns * Math.PI * 2 + theta + spinOffset;
+						px = Math.sin(ah) * R;
+						pz = Math.cos(ah) * R;
+						py = th * layoutH;
+						by = ah;
+						score = Math.cos(ah);
+					} else if (layout === 'spiral') {
+						var ts = N > 1 ? n / (N - 1) : 0;
+						var as = ts * turns * Math.PI * 2 + theta + spinOffset;
+						var rs = R * (0.18 + 0.82 * ts);
+						px = Math.sin(as) * rs;
+						pz = Math.cos(as) * rs;
+						by = as;
+						score = pz;
+					} else {
+						var ar = cd.base + theta + spinOffset;
+						px = Math.sin(ar) * R;
+						pz = Math.cos(ar) * R;
+						by = ar;
+						score = Math.cos(ar);
+					}
+					baseEuler.set(bx, by, bz, 'YXZ');
+					baseQuat.setFromEuler(baseEuler);
+					// Position propre de chaque photo sur ses axes locaux (X largeur, Y hauteur, Z normale).
+					localOffset.set(wheel3D.photoPosX, wheel3D.photoPosY, wheel3D.photoPosZ).applyQuaternion(baseQuat);
+					cd.mesh.position.set(px + localOffset.x, py + localOffset.y, pz + localOffset.z);
+					// Rotation propre de chaque photo autour de son centre, sur ses axes locaux.
+					cd.mesh.quaternion.copy(baseQuat).multiply(localQuat);
+					// Échelle propre de chaque photo autour de son centre.
+					cd.mesh.scale.set(wheel3D.photoScaleX, wheel3D.photoScaleY, wheel3D.photoScaleZ);
+					cd.mesh.visible = true;
+					if (score > bestScore) {
+						bestScore = score;
+						bestIdx = n;
+					}
+				}
 				tiltGroup.updateMatrixWorld(true);
 				var minDist = Infinity;
 				var maxDist = -Infinity;
 				var dists = [];
-				for (var j = 0; j < cards.length; j++) {
+				for (var j = 0; j < N; j++) {
 					cards[j].mesh.getWorldPosition(tmpVec);
 					var d = camera.position.z - tmpVec.z;
 					dists.push({ d: d, z: tmpVec.z });
 					if (d < minDist) { minDist = d; }
 					if (d > maxDist) { maxDist = d; }
 				}
-				var bestAngleAbs = Infinity;
-				for (var n = 0; n < cards.length; n++) {
-					var cd = cards[n];
-					var norm = (dists[n].d - minDist) / Math.max(0.001, maxDist - minDist);
-					cd.uniforms.uBlur.value = norm * norm * 0.0095;
-					cd.uniforms.uFog.value = norm * 0.34;
-					cd.uniforms.uOpacity.value = 1 - norm * 0.14;
-					cd.mesh.scale.setScalar(1);
-					cd.mesh.renderOrder = Math.round((dists[n].z + 20) * 100);
-					cd.visible = true;
-					// Carte active : celle qui fait face au lecteur au centre du tube.
-					var photoTurn = wheel3D.photoRotY * Math.PI / 180;
-					var ang = Math.atan2(Math.sin(cd.base + theta + spinOffset + photoTurn), Math.cos(cd.base + theta + spinOffset + photoTurn));
-					var absAng = Math.abs(ang);
-					if (absAng < bestAngleAbs) {
-						bestAngleAbs = absAng;
-						bestIdx = n;
-					}
+				for (var m = 0; m < N; m++) {
+					var cm = cards[m];
+					var norm = (dists[m].d - minDist) / Math.max(0.001, maxDist - minDist);
+					cm.uniforms.uBlur.value = norm * norm * 0.0095 * dofK;
+					cm.uniforms.uFog.value = clamp(norm * 0.34 * dofK, 0, 0.85);
+					cm.uniforms.uOpacity.value = clamp(1 - norm * 0.14 * dofK, 0.35, 1);
+					cm.mesh.renderOrder = Math.round((dists[m].z + 20) * 100);
 				}
 			}
 			updateLabelFor(bestIdx, false);
@@ -3026,7 +3094,7 @@
 			var dx = e.clientX - lastX;
 			var dy = e.clientY - lastY;
 			var dt = Math.max(0.001, (now - lastMoveTime) / 1000);
-			var delta = mobile ? dx : -dy;
+			var delta = dx;
 			var target = clamp((delta / dt) * angleFactor(), -6.5, 6.5);
 			dragTargetOmega = dragTargetOmega * 0.45 + target * 0.55;
 			lastX = e.clientX;
@@ -4300,7 +4368,10 @@
 			objScaleX: 1, objScaleY: 1, objScaleZ: 1,
 			photoPosX: 0, photoPosY: 0, photoPosZ: 0,
 			photoRotX: 0, photoRotY: 0, photoRotZ: 0,
-			photoScaleX: 1, photoScaleY: 1, photoScaleZ: 1
+			photoScaleX: 1, photoScaleY: 1, photoScaleZ: 1,
+			layout: 'ring', radius: 1.7, dof: 50,
+			ribbonTwist: 60, ribbonCurve: 0.45, turns: 1.5, layoutHeight: 1.4,
+			nameX: 50, nameY: 93
 		};
 		function wheelRound3D(v) {
 			return Math.round((parseFloat(v) || 0) * 1000) / 1000;
@@ -4309,6 +4380,11 @@
 			var out = {};
 			var obj = src && typeof src === 'object' ? src : {};
 			Object.keys(wheelDebugDefaults).forEach(function (key) {
+				if (key === 'layout') {
+					var lv = typeof obj.layout === 'string' ? obj.layout : '';
+					out.layout = ['ring', 'ribbon', 'spiral', 'helix', 'coverflow'].indexOf(lv) >= 0 ? lv : 'ring';
+					return;
+				}
 				if (key === 'camZ') {
 					if (Object.prototype.hasOwnProperty.call(obj, 'camZ')) {
 						if (obj.camZ === null || obj.camZ === '') {
@@ -4359,7 +4435,15 @@
 			{ group: 'photos', key: 'photoRotZ', label: 'Rotation Z', min: -180, max: 180, step: 0.5, unit: '°' },
 			{ group: 'photos', key: 'photoScaleX', label: 'Échelle X', min: 0.1, max: 3, step: 0.01, unit: '×' },
 			{ group: 'photos', key: 'photoScaleY', label: 'Échelle Y', min: 0.1, max: 3, step: 0.01, unit: '×' },
-			{ group: 'photos', key: 'photoScaleZ', label: 'Échelle Z', min: 0.1, max: 3, step: 0.01, unit: '×' }
+			{ group: 'photos', key: 'photoScaleZ', label: 'Échelle Z', min: 0.1, max: 3, step: 0.01, unit: '×' },
+			{ group: 'layout', key: 'radius', label: 'Radius du carrousel', min: 0.4, max: 5, step: 0.01, unit: '' },
+			{ group: 'layout', key: 'dof', label: 'Depth of field', min: 0, max: 100, step: 1, unit: '%' },
+			{ group: 'layout', key: 'ribbonTwist', label: 'Torsion du ruban', min: -360, max: 360, step: 5, unit: '°' },
+			{ group: 'layout', key: 'ribbonCurve', label: 'Courbure du ruban', min: 0, max: 2, step: 0.05, unit: '' },
+			{ group: 'layout', key: 'turns', label: 'Tours (spirale / hélice)', min: 0.5, max: 4, step: 0.05, unit: '×' },
+			{ group: 'layout', key: 'layoutHeight', label: 'Hauteur (hélice)', min: 0.3, max: 3.5, step: 0.05, unit: '' },
+			{ group: 'name', key: 'nameX', label: 'Position horizontale', min: 0, max: 100, step: 0.5, unit: '%' },
+			{ group: 'name', key: 'nameY', label: 'Position verticale', min: 0, max: 100, step: 0.5, unit: '%' }
 		];
 		function wheelRowHTML(row) {
 			return '<div class="fdnp-dev-wheel__row" data-wheel-row="' + escAttr(row.key) + '">' +
@@ -4371,23 +4455,41 @@
 		var wheelCameraHTML = wheelDebugRows.filter(function (r) { return r.group === 'camera'; }).map(wheelRowHTML).join('');
 		var wheelObjectHTML = wheelDebugRows.filter(function (r) { return r.group === 'object'; }).map(wheelRowHTML).join('');
 		var wheelPhotosHTML = wheelDebugRows.filter(function (r) { return r.group === 'photos'; }).map(wheelRowHTML).join('');
+		var wheelLayoutHTML = wheelDebugRows.filter(function (r) { return r.group === 'layout'; }).map(wheelRowHTML).join('');
+		var wheelNameHTML = wheelDebugRows.filter(function (r) { return r.group === 'name'; }).map(wheelRowHTML).join('');
+		var layoutSelectHTML = '<label class="fdnp-dev-wheel__selectrow"><span>Disposition géométrique</span><select data-wheel-select="layout">' +
+			'<option value="ring">Anneau — cercle vertical</option>' +
+			'<option value="ribbon">Ruban — S + torsion</option>' +
+			'<option value="spiral">Spirale — vortex</option>' +
+			'<option value="helix">Hélice — spirale verticale</option>' +
+			'<option value="coverflow">Coverflow — plans inclinés</option>' +
+		'</select></label>';
 		var wheelSectionHTML = hasWheel ? (
 			'<div class="fdnp-dev-section fdnp-dev-wheel" data-wheel-section>' +
-				'<p class="fdnp-dev-section__title">Carrousel 3D — caméra, objet &amp; photos</p>' +
-				'<p class="fdnp-dev-section__desc">Réglages en direct de la caméra, de la rotation, position et échelle de l’objet carrousel, et des photos (Manifeste). Le champ Position Z vide utilise le cadrage automatique.</p>' +
+				'<p class="fdnp-dev-section__title">Carrousel 3D — caméra, disposition, photos &amp; nom</p>' +
+				'<p class="fdnp-dev-section__desc">Réglages en direct de la caméra, de l’objet carrousel, de la disposition géométrique (radius, depth of field, ruban, spirale, hélice, coverflow), des photos (chaque photo tourne sur ses propres axes) et de la carte des noms.</p>' +
 				'<details class="fdnp-dev-wheel__group" open>' +
 					'<summary>Caméra</summary>' +
 					'<div class="fdnp-dev-wheel__rows">' + wheelCameraHTML + '</div>' +
 					'<p class="fdnp-dev-wheel__auto"><span data-wheel-autoz>Z auto : —</span><button type="button" class="fdnp-dev-mini" data-wheel-camz-auto>Revenir en auto</button></p>' +
 				'</details>' +
 				'<details class="fdnp-dev-wheel__group" open>' +
+					'<summary>Disposition &amp; géométrie</summary>' +
+					layoutSelectHTML +
+					'<div class="fdnp-dev-wheel__rows">' + wheelLayoutHTML + '</div>' +
+				'</details>' +
+				'<details class="fdnp-dev-wheel__group" open>' +
 					'<summary>Objet carrousel — rotation, position, échelle</summary>' +
 					'<div class="fdnp-dev-wheel__rows">' + wheelObjectHTML + '</div>' +
 				'</details>' +
 				'<details class="fdnp-dev-wheel__group" open>' +
-					'<summary>Photos — jeu commun (toutes les photos)</summary>' +
+					'<summary>Photos — réglages propres (toutes les photos)</summary>' +
 					'<div class="fdnp-dev-wheel__rows">' + wheelPhotosHTML + '</div>' +
-					'<p class="fdnp-dev-wheel__auto"><span>Un seul jeu de réglages : une rotation fait tourner toutes les photos de la même manière.</span></p>' +
+					'<p class="fdnp-dev-wheel__auto"><span>Chaque photo applique ce set sur ses propres axes et autour de son centre : une rotation fait tourner chaque photo sur elle-même.</span></p>' +
+				'</details>' +
+				'<details class="fdnp-dev-wheel__group" open>' +
+					'<summary>Carte des noms — position</summary>' +
+					'<div class="fdnp-dev-wheel__rows">' + wheelNameHTML + '</div>' +
 				'</details>' +
 				'<div class="fdnp-dev-wheel__copy">' +
 					'<button type="button" class="fdnp-dev-btn fdnp-dev-btn--small" data-wheel-copy>Copier les paramètres</button>' +
@@ -4465,9 +4567,22 @@
 					scale: { x: wheelRound3D(wheelDebug.objScaleX), y: wheelRound3D(wheelDebug.objScaleY), z: wheelRound3D(wheelDebug.objScaleZ) }
 				},
 				photos: {
-					position: { x: wheelRound3D(wheelDebug.photoPosX), y: wheelRound3D(wheelDebug.photoPosY), z: wheelRound3D(wheelDebug.photoPosZ) },
-					rotationDeg: { x: wheelRound3D(wheelDebug.photoRotX), y: wheelRound3D(wheelDebug.photoRotY), z: wheelRound3D(wheelDebug.photoRotZ) },
-					scale: { x: wheelRound3D(wheelDebug.photoScaleX), y: wheelRound3D(wheelDebug.photoScaleY), z: wheelRound3D(wheelDebug.photoScaleZ) }
+					positionLocal: { x: wheelRound3D(wheelDebug.photoPosX), y: wheelRound3D(wheelDebug.photoPosY), z: wheelRound3D(wheelDebug.photoPosZ) },
+					rotationDegLocal: { x: wheelRound3D(wheelDebug.photoRotX), y: wheelRound3D(wheelDebug.photoRotY), z: wheelRound3D(wheelDebug.photoRotZ) },
+					scaleLocal: { x: wheelRound3D(wheelDebug.photoScaleX), y: wheelRound3D(wheelDebug.photoScaleY), z: wheelRound3D(wheelDebug.photoScaleZ) }
+				},
+				carousel: {
+					layout: wheelDebug.layout,
+					radius: wheelRound3D(clamp(wheelDebug.radius, 0.2, 8)),
+					depthOfField: wheelRound3D(clamp(wheelDebug.dof, 0, 100)),
+					ribbonTwistDeg: wheelRound3D(wheelDebug.ribbonTwist),
+					ribbonCurve: wheelRound3D(wheelDebug.ribbonCurve),
+					turns: wheelRound3D(wheelDebug.turns),
+					layoutHeight: wheelRound3D(wheelDebug.layoutHeight)
+				},
+				nameCard: {
+					xPct: wheelRound3D(clamp(wheelDebug.nameX, 0, 100)),
+					yPct: wheelRound3D(clamp(wheelDebug.nameY, 0, 100))
 				},
 				meta: {
 					viewport: (window.innerWidth || 0) + 'x' + (window.innerHeight || 0),
@@ -4488,6 +4603,10 @@
 			var autoEl = wheelSection.querySelector('[data-wheel-autoz]');
 			if (autoEl) {
 				autoEl.textContent = 'Z auto : ' + wheelRound3D(autoZ) + (wheelDebug.camZ === null ? ' (utilisé)' : '');
+			}
+			var layoutSelectEl = wheelSection.querySelector('[data-wheel-select="layout"]');
+			if (layoutSelectEl) {
+				layoutSelectEl.value = wheelDebug.layout;
 			}
 			wheelDebugRows.forEach(function (row) {
 				var range = wheelSection.querySelector('[data-wheel-range="' + row.key + '"]');
@@ -4547,6 +4666,13 @@
 			});
 			wheelSection.addEventListener('change', function (e) {
 				var target = e.target;
+				if (target && target.matches && target.matches('[data-wheel-select]')) {
+					if (target.getAttribute('data-wheel-select') === 'layout') {
+						wheelDebug.layout = target.value;
+						pushWheelDebug();
+					}
+					return;
+				}
 				if (!target || !target.matches || !target.matches('[data-wheel-num]')) {
 					return;
 				}

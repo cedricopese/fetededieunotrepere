@@ -18,6 +18,11 @@ $wheel_slugs = array(
 	'francois-marie-picaud',
 	'felipe-arizmendi',
 	'michel-corteville',
+	'jean-galot',
+	'marie-de-saint-sebastien',
+	'pie-xii',
+	'raniero-cantalamessa',
+	'rosa-del-carmen-allende',
 );
 $people_by_slug = array();
 foreach ( fdnp_personnages_data() as $person ) {
@@ -102,11 +107,6 @@ foreach ( $wheel_slugs as $slug ) {
 	<div class="manifeste__content">
 		<div class="shell">
 			<div class="manifeste__grid">
-				<div class="manifeste__aside" data-reveal>
-					<p class="kicker">Le recueil</p>
-					<p class="manifeste__dropcap" aria-hidden="true">D</p>
-					<p class="manifeste__aside-note">Un dossier de lettres, ouvert à tous.</p>
-				</div>
 				<div class="manifeste__body">
 					<h2 class="display display--xl manifeste__title" data-split="chars">Depuis les années 1930, des voix demandent une fête pour le Père.</h2>
 					<div class="manifeste__cols">
