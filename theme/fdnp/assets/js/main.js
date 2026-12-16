@@ -2229,7 +2229,10 @@
 			camRotX: 0, camRotY: 0, camRotZ: 0,
 			objRotX: 0, objRotY: 0, objRotZ: 0,
 			objPosX: 0, objPosY: 0, objPosZ: 0,
-			objScaleX: 1, objScaleY: 1, objScaleZ: 1
+			objScaleX: 1, objScaleY: 1, objScaleZ: 1,
+			photoPosX: 0, photoPosY: 0, photoPosZ: 0,
+			photoRotX: 0, photoRotY: 0, photoRotZ: 0,
+			photoScaleX: 1, photoScaleY: 1, photoScaleZ: 1
 		};
 		function normalizeWheel3D(src) {
 			var out = {};
@@ -2279,6 +2282,11 @@
 					position: { x: round3D(wheel3D.objPosX), y: round3D(wheel3D.objPosY), z: round3D(wheel3D.objPosZ) },
 					rotationDeg: { x: round3D(wheel3D.objRotX), y: round3D(wheel3D.objRotY), z: round3D(wheel3D.objRotZ) },
 					scale: { x: round3D(wheel3D.objScaleX), y: round3D(wheel3D.objScaleY), z: round3D(wheel3D.objScaleZ) }
+				},
+				photos: {
+					position: { x: round3D(wheel3D.photoPosX), y: round3D(wheel3D.photoPosY), z: round3D(wheel3D.photoPosZ) },
+					rotationDeg: { x: round3D(wheel3D.photoRotX), y: round3D(wheel3D.photoRotY), z: round3D(wheel3D.photoRotZ) },
+					scale: { x: round3D(wheel3D.photoScaleX), y: round3D(wheel3D.photoScaleY), z: round3D(wheel3D.photoScaleZ) }
 				},
 				meta: {
 					viewport: (window.innerWidth || 0) + 'x' + (window.innerHeight || 0),
@@ -2436,7 +2444,9 @@
 		var objectGroup = new THREE.Group();
 		var tiltGroup = new THREE.Group();
 		var spinGroup = new THREE.Group();
+		var photoGroup = new THREE.Group();
 		tiltGroup.add(spinGroup);
+		spinGroup.add(photoGroup);
 		objectGroup.add(tiltGroup);
 		scene.add(objectGroup);
 
@@ -2583,7 +2593,7 @@
 				depthTest: false
 			});
 			var mesh = new THREE.Mesh(geo, mat);
-			spinGroup.add(mesh);
+			photoGroup.add(mesh);
 			cards.push({ mesh: mesh, mat: mat, uniforms: uniforms, person: person, base: (index / items.length) * Math.PI * 2 });
 		});
 
@@ -2661,9 +2671,14 @@
 
 		function getAutoCameraZ(fovDeg) {
 			var tanV = Math.tan((fovDeg * Math.PI / 180) / 2);
+			var tanH = tanV * Math.max(0.05, camera.aspect);
 			var fit = 1.18;
 			var distH = R_tube + (cardH / 2) * fit / tanV;
-			var distW = outerR * fit / (tanV * Math.max(0.45, camera.aspect));
+			// Colonne étroite (1/4 de section) : la photo avant occupe la largeur disponible.
+			var fitW = 1.28;
+			var distFrontW = R_tube + (cardW / 2) * fitW / tanH;
+			var distRingW = outerR * fit / tanH;
+			var distW = camera.aspect < 1.05 ? distFrontW : Math.max(distFrontW, distRingW);
 			return Math.max(distH, distW);
 		}
 		function applyDebugCamera() {
@@ -2817,6 +2832,14 @@
 		function updateWheel(dt) {
 			var desktop = !mobile;
 			var bestIdx = 0;
+			// Groupe des photos : un seul set position / rotation / échelle pour toutes les photos.
+			photoGroup.position.set(wheel3D.photoPosX, wheel3D.photoPosY, wheel3D.photoPosZ);
+			photoGroup.rotation.set(
+				wheel3D.photoRotX * Math.PI / 180,
+				wheel3D.photoRotY * Math.PI / 180,
+				wheel3D.photoRotZ * Math.PI / 180
+			);
+			photoGroup.scale.set(wheel3D.photoScaleX, wheel3D.photoScaleY, wheel3D.photoScaleZ);
 			if (mobile) {
 				// Roue horizontale mobile : cartes droites autour d'un axe vertical.
 				var frontZ = R_horiz * 0.45;
@@ -2884,7 +2907,8 @@
 					cd.mesh.renderOrder = Math.round((dists[n].z + 20) * 100);
 					cd.visible = true;
 					// Carte active : celle qui fait face au lecteur au centre du tube.
-					var ang = Math.atan2(Math.sin(cd.base + theta + spinOffset), Math.cos(cd.base + theta + spinOffset));
+					var photoTurn = wheel3D.photoRotY * Math.PI / 180;
+					var ang = Math.atan2(Math.sin(cd.base + theta + spinOffset + photoTurn), Math.cos(cd.base + theta + spinOffset + photoTurn));
 					var absAng = Math.abs(ang);
 					if (absAng < bestAngleAbs) {
 						bestAngleAbs = absAng;
@@ -4273,7 +4297,10 @@
 			camRotX: 0, camRotY: 0, camRotZ: 0,
 			objRotX: 0, objRotY: 0, objRotZ: 0,
 			objPosX: 0, objPosY: 0, objPosZ: 0,
-			objScaleX: 1, objScaleY: 1, objScaleZ: 1
+			objScaleX: 1, objScaleY: 1, objScaleZ: 1,
+			photoPosX: 0, photoPosY: 0, photoPosZ: 0,
+			photoRotX: 0, photoRotY: 0, photoRotZ: 0,
+			photoScaleX: 1, photoScaleY: 1, photoScaleZ: 1
 		};
 		function wheelRound3D(v) {
 			return Math.round((parseFloat(v) || 0) * 1000) / 1000;
@@ -4323,7 +4350,16 @@
 			{ group: 'object', key: 'objRotZ', label: 'Rotation Z', min: -180, max: 180, step: 0.5, unit: '°' },
 			{ group: 'object', key: 'objScaleX', label: 'Échelle X', min: 0.1, max: 3, step: 0.01, unit: '×' },
 			{ group: 'object', key: 'objScaleY', label: 'Échelle Y', min: 0.1, max: 3, step: 0.01, unit: '×' },
-			{ group: 'object', key: 'objScaleZ', label: 'Échelle Z', min: 0.1, max: 3, step: 0.01, unit: '×' }
+			{ group: 'object', key: 'objScaleZ', label: 'Échelle Z', min: 0.1, max: 3, step: 0.01, unit: '×' },
+			{ group: 'photos', key: 'photoPosX', label: 'Position X', min: -6, max: 6, step: 0.01, unit: '' },
+			{ group: 'photos', key: 'photoPosY', label: 'Position Y', min: -6, max: 6, step: 0.01, unit: '' },
+			{ group: 'photos', key: 'photoPosZ', label: 'Position Z', min: -6, max: 6, step: 0.01, unit: '' },
+			{ group: 'photos', key: 'photoRotX', label: 'Rotation X', min: -180, max: 180, step: 0.5, unit: '°' },
+			{ group: 'photos', key: 'photoRotY', label: 'Rotation Y', min: -180, max: 180, step: 0.5, unit: '°' },
+			{ group: 'photos', key: 'photoRotZ', label: 'Rotation Z', min: -180, max: 180, step: 0.5, unit: '°' },
+			{ group: 'photos', key: 'photoScaleX', label: 'Échelle X', min: 0.1, max: 3, step: 0.01, unit: '×' },
+			{ group: 'photos', key: 'photoScaleY', label: 'Échelle Y', min: 0.1, max: 3, step: 0.01, unit: '×' },
+			{ group: 'photos', key: 'photoScaleZ', label: 'Échelle Z', min: 0.1, max: 3, step: 0.01, unit: '×' }
 		];
 		function wheelRowHTML(row) {
 			return '<div class="fdnp-dev-wheel__row" data-wheel-row="' + escAttr(row.key) + '">' +
@@ -4334,10 +4370,11 @@
 		}
 		var wheelCameraHTML = wheelDebugRows.filter(function (r) { return r.group === 'camera'; }).map(wheelRowHTML).join('');
 		var wheelObjectHTML = wheelDebugRows.filter(function (r) { return r.group === 'object'; }).map(wheelRowHTML).join('');
+		var wheelPhotosHTML = wheelDebugRows.filter(function (r) { return r.group === 'photos'; }).map(wheelRowHTML).join('');
 		var wheelSectionHTML = hasWheel ? (
 			'<div class="fdnp-dev-section fdnp-dev-wheel" data-wheel-section>' +
-				'<p class="fdnp-dev-section__title">Carrousel 3D — caméra &amp; objet</p>' +
-				'<p class="fdnp-dev-section__desc">Réglages en direct de la caméra et de la rotation, position et échelle de l’objet carrousel (Manifeste bureau). Le champ Position Z vide utilise le cadrage automatique.</p>' +
+				'<p class="fdnp-dev-section__title">Carrousel 3D — caméra, objet &amp; photos</p>' +
+				'<p class="fdnp-dev-section__desc">Réglages en direct de la caméra, de la rotation, position et échelle de l’objet carrousel, et des photos (Manifeste). Le champ Position Z vide utilise le cadrage automatique.</p>' +
 				'<details class="fdnp-dev-wheel__group" open>' +
 					'<summary>Caméra</summary>' +
 					'<div class="fdnp-dev-wheel__rows">' + wheelCameraHTML + '</div>' +
@@ -4346,6 +4383,11 @@
 				'<details class="fdnp-dev-wheel__group" open>' +
 					'<summary>Objet carrousel — rotation, position, échelle</summary>' +
 					'<div class="fdnp-dev-wheel__rows">' + wheelObjectHTML + '</div>' +
+				'</details>' +
+				'<details class="fdnp-dev-wheel__group" open>' +
+					'<summary>Photos — jeu commun (toutes les photos)</summary>' +
+					'<div class="fdnp-dev-wheel__rows">' + wheelPhotosHTML + '</div>' +
+					'<p class="fdnp-dev-wheel__auto"><span>Un seul jeu de réglages : une rotation fait tourner toutes les photos de la même manière.</span></p>' +
 				'</details>' +
 				'<div class="fdnp-dev-wheel__copy">' +
 					'<button type="button" class="fdnp-dev-btn fdnp-dev-btn--small" data-wheel-copy>Copier les paramètres</button>' +
@@ -4421,6 +4463,11 @@
 					position: { x: wheelRound3D(wheelDebug.objPosX), y: wheelRound3D(wheelDebug.objPosY), z: wheelRound3D(wheelDebug.objPosZ) },
 					rotationDeg: { x: wheelRound3D(wheelDebug.objRotX), y: wheelRound3D(wheelDebug.objRotY), z: wheelRound3D(wheelDebug.objRotZ) },
 					scale: { x: wheelRound3D(wheelDebug.objScaleX), y: wheelRound3D(wheelDebug.objScaleY), z: wheelRound3D(wheelDebug.objScaleZ) }
+				},
+				photos: {
+					position: { x: wheelRound3D(wheelDebug.photoPosX), y: wheelRound3D(wheelDebug.photoPosY), z: wheelRound3D(wheelDebug.photoPosZ) },
+					rotationDeg: { x: wheelRound3D(wheelDebug.photoRotX), y: wheelRound3D(wheelDebug.photoRotY), z: wheelRound3D(wheelDebug.photoRotZ) },
+					scale: { x: wheelRound3D(wheelDebug.photoScaleX), y: wheelRound3D(wheelDebug.photoScaleY), z: wheelRound3D(wheelDebug.photoScaleZ) }
 				},
 				meta: {
 					viewport: (window.innerWidth || 0) + 'x' + (window.innerHeight || 0),

@@ -1,6 +1,6 @@
 # FDNP — Fête de Dieu Notre Père
 
-Thème WordPress éditorial et documentaire pour le recueil **Fête de Dieu Notre Père** (version 1.6.3).
+Thème WordPress éditorial et documentaire pour le recueil **Fête de Dieu Notre Père** (version 1.6.4).
 
 ## Parti pris
 
@@ -12,7 +12,7 @@ Thème WordPress éditorial et documentaire pour le recueil **Fête de Dieu Notr
 
 ## Fonctionnalités
 
-- **Accueil** : carte 3D Deus Abba dans un cadre blanc avec zoom prononcé au centre, rayons pointillés/tiretés en rotation horaire lente dont l’inertie suit le déplacement latéral de la souris ; citation et mission avec boutons sur une ligne ; **Manifeste** avec scène épinglée plein écran et carrousel de photos 3/4 en rotation à 180° vers la droite, sans tube ni liens sur les images : photos toujours à l’endroit, occupant toute la hauteur disponible et entièrement visibles, perspective 3D et vacillement sur ses axes au mouvement latéral de la souris, carte de nom animée à distance de la photo, rotation automatique arrêtée à la prise, accélération lente au geste, décélération lente au lancer, verrou jusqu’au tour complet automatique ou par le scroll Rolly ; **Réglages DEV « Carrousel 3D — caméra & objet »** : champ de vision, position et rotation de la caméra (Z auto ou fixe), rotation, position et échelle de l’objet carrousel, appliqués en direct et bouton **Copier les paramètres** (JSON prêt à transmettre) ; sur bureau, le rendu original des textes du Manifeste (lettrine, grands titres, deux colonnes) est restauré après la scène ; sur mobile, la roue horizontale reste placée entre les deux paragraphes.
+- **Accueil** : carte 3D Deus Abba dans un cadre blanc avec zoom prononcé au centre, rayons pointillés/tiretés en rotation horaire lente dont l’inertie suit le déplacement latéral de la souris ; citation et mission avec boutons sur une ligne ; **Manifeste** avec scène épinglée plein écran et carrousel de photos 3/4 en rotation à 180° vers la droite, sans tube ni liens sur les images : photos toujours à l’endroit, occupant toute la hauteur disponible et entièrement visibles, perspective 3D et vacillement sur ses axes au mouvement latéral de la souris, carte de nom animée à distance de la photo, rotation automatique arrêtée à la prise, accélération lente au geste, décélération lente au lancer, verrou jusqu’au tour complet automatique ou par le scroll Rolly ; **Réglages DEV « Carrousel 3D — caméra, objet & photos »** : champ de vision, position et rotation de la caméra (Z auto ou fixe), rotation, position et échelle de l’objet carrousel, et un jeu commun de position / rotation / échelle pour toutes les photos (une rotation entraîne toutes les photos de la même manière), appliqués en direct et bouton **Copier les paramètres** (JSON prêt à transmettre) ; **Manifeste bureau** : carrousel sur 1/4 de la largeur à gauche, collé au bord gauche et en haut/bas de la section, groupe de texte sur 3/4 à droite à l’identique ; sur bureau, le rendu original des textes du Manifeste (lettrine, grands titres, deux colonnes) est restauré après la scène ; sur mobile, la roue horizontale reste placée entre les deux paragraphes.
 - **Loader** : croix chrétienne animée en deux barres (verticale longue, horizontale plus courte et haute), pause de 0,33 s, sortie inversée ; même animation sur le logo de l’en-tête et du pied de page.
 - **Navigation** : barre escamotable au scroll, révélée après 140 px de remontée, aux couleurs du menu ouvert ; menu plein écran fluide avec libellé Menu/Fermer animé. La barre reste masquée pendant tout le verrouillage de la chronologie.
 - **Rolly** sur toutes les pages (bureau, tablette et mobile, lissage plus réactif sur mobile) avec scroll natif lissé et sticky émulé sur bureau ; barre de défilement personnalisée dont la poignée atteint le bas de page.
@@ -28,7 +28,7 @@ Thème WordPress éditorial et documentaire pour le recueil **Fête de Dieu Notr
 
 ## Installation
 
-1. Téléverser `fdnp-theme-1.6.3.zip` dans **Apparence → Thèmes → Ajouter → Téléverser un thème**, puis activer.
+1. Téléverser `fdnp-theme-1.6.4.zip` dans **Apparence → Thèmes → Ajouter → Téléverser un thème**, puis activer.
 
 ## Personnalisation
 
