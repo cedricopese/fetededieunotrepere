@@ -193,18 +193,18 @@ function fdnp_default_palette() {
  */
 function fdnp_palette_label( $key ) {
 	$labels = array(
-		'paper'        => 'Parchemin',
-		'paper-2'      => 'Parchemin ombré',
-		'sand'         => 'Sable',
-		'cream'        => 'Crème',
-		'ink'          => 'Encre',
-		'ink-soft'     => 'Encre douce',
-		'muted'        => 'Gris texte',
-		'flame'        => 'Vermillon',
-		'flame-dark'   => 'Vermillon foncé',
-		'saffron'      => 'Safran',
-		'saffron-deep' => 'Safran foncé',
-		'forest'       => 'Vert forêt',
+		'paper'        => 'Fond principal',
+		'paper-2'      => 'Fond secondaire',
+		'sand'         => 'Fond alterné',
+		'cream'        => 'Fond clair',
+		'ink'          => 'Texte principal',
+		'ink-soft'     => 'Texte secondaire',
+		'muted'        => 'Texte atténué',
+		'flame'        => 'Accent principal',
+		'flame-dark'   => 'Accent principal soutenu',
+		'saffron'      => 'Accent secondaire',
+		'saffron-deep' => 'Accent secondaire soutenu',
+		'forest'       => 'Couleur de marque',
 	);
 	return isset( $labels[ $key ] ) ? $labels[ $key ] : $key;
 }
@@ -961,7 +961,8 @@ function fdnp_link_personnages( $text, $once = true, $exclude_slug = '' ) {
  * @return string
  */
 function fdnp_link_personnages_content( $content ) {
-	if ( is_admin() || is_feed() || ! is_singular() || ! in_the_loop() || ! is_main_query() ) {
+	$slide_render = function_exists( 'fdnp_is_rendering_letter_slide' ) && fdnp_is_rendering_letter_slide();
+	if ( is_admin() || is_feed() || ( ! $slide_render && ( ! is_singular() || ! in_the_loop() || ! is_main_query() ) ) ) {
 		return $content;
 	}
 	$exclude = '';
@@ -977,25 +978,26 @@ add_filter( 'the_content', 'fdnp_link_personnages_content', 20 );
    ========================================================================== */
 
 /**
- * Crée les pages légales si elles n’existent pas (sans jamais écraser une page existante).
+ * Crée les pages légales si elles n’existent pas (ou les met à jour si $overwrite).
+ *
+ * @param bool $overwrite Mettre à jour les pages existantes.
  */
-function fdnp_install_legal_pages() {
-	$email = sanitize_email( get_option( 'admin_email' ) );
-	if ( ! is_email( $email ) ) {
-		$email = '';
-	}
-	$email_html = $email ? '<a href="mailto:' . esc_attr( $email ) . '">' . esc_html( $email ) . '</a>' : 'l’éditeur du site';
+function fdnp_install_legal_pages( $overwrite = false ) {
+	$email       = 'contact@fetededieunotrepere.fr';
+	$email_html  = '<a href="mailto:' . esc_attr( $email ) . '">' . esc_html( $email ) . '</a>';
 	$privacy_url = home_url( '/politique-de-confidentialite/' );
 	$updated     = date_i18n( 'j F Y' );
+	$publisher   = 'Cédric Opese';
+	$site_manager = 'Olivier Tavano';
 
 	$mentions = '<h2>Éditeur du site</h2>'
-		. '<p>Le site <strong>fetededieunotrepere.fr</strong> est un site documentaire indépendant consacré aux demandes d’une fête liturgique en l’honneur de Dieu le Père. Il est édité à titre non professionnel par le responsable du site, joignable à l’adresse suivante : ' . $email_html . '.</p>'
+		. '<p>Le site <strong>fetededieunotrepere.fr</strong> est un site documentaire indépendant consacré aux demandes d’une fête liturgique en l’honneur de Dieu le Père. Il est édité à titre non professionnel par ' . esc_html( $site_manager ) . ', responsable du site, joignable à l’adresse suivante : ' . $email_html . '.</p>'
 		. '<h2>Responsable de la publication</h2>'
-		. '<p>Le responsable de la publication est l’éditeur du site.</p>'
+		. '<p>Le responsable de la publication est ' . esc_html( $publisher ) . '.</p>'
 		. '<h2>Hébergement</h2>'
 		. '<p>Le site est hébergé par OVH SAS (OVHcloud), 2 rue Kellermann, 59100 Roubaix, France.</p>'
 		. '<h2>Propriété intellectuelle</h2>'
-		. '<p>Les textes reproduits proviennent du recueil <em>Fêter notre Père et semer la joie</em>, volume II, établi par Michel Corteville. Les illustrations sont issues de l’ouvrage. Toute reproduction, même partielle, doit mentionner la source et respecter les droits des auteurs et des ayants droit, en particulier pour les illustrations.</p>'
+		. '<p>Les textes reproduits proviennent du recueil <em>Fêter notre Père et semer la joie</em>, volume II, établi par le père Michel Corteville. Les illustrations sont issues de l’ouvrage. Toute reproduction, même partielle, doit mentionner la source et respecter les droits des auteurs et des ayants droit, en particulier pour les illustrations.</p>'
 		. '<p>Le site reproduit ces documents à des fins documentaires, patrimoniales et de recherche, sans but lucratif. Si vous êtes titulaire de droits sur un contenu reproduit et souhaitez une correction ou un retrait, vous pouvez écrire à l’adresse de contact ci-dessus.</p>'
 		. '<h2>Responsabilité</h2>'
 		. '<p>Fête de Dieu Notre Père est un site documentaire indépendant, sans lien officiel avec le Saint-Siège, une conférence épiscopale ou une congrégation religieuse. L’éditeur s’efforce d’assurer l’exactitude des informations diffusées mais ne peut garantir l’absence d’erreurs ou d’omissions. Les liens vers des sites externes ne sauraient engager sa responsabilité.</p>'
@@ -1005,7 +1007,7 @@ function fdnp_install_legal_pages() {
 		. '<p>Les présentes mentions légales sont soumises au droit français. Dernière mise à jour : ' . esc_html( $updated ) . '.</p>';
 
 	$confidentialite = '<h2>Responsable du traitement</h2>'
-		. '<p>Le responsable du traitement des données personnelles collectées sur le site <strong>fetededieunotrepere.fr</strong> est l’éditeur du site, joignable à l’adresse suivante : ' . $email_html . '.</p>'
+		. '<p>Le responsable du traitement des données personnelles collectées sur le site <strong>fetededieunotrepere.fr</strong> est ' . esc_html( $site_manager ) . ', responsable du site, joignable à l’adresse suivante : ' . $email_html . '.</p>'
 		. '<h2>Données collectées</h2>'
 		. '<p>Le site ne collecte que les données strictement nécessaires à son fonctionnement :</p>'
 		. '<ul><li><strong>Lettre d’information</strong> : l’adresse e-mail que vous saisissez volontairement dans le formulaire d’inscription situé en pied de page.</li><li><strong>Journaux de connexion</strong> : les données techniques (adresse IP, date et heure, type de navigateur, pages consultées) générées automatiquement par le serveur de l’hébergeur pour assurer la sécurité et le bon fonctionnement du site.</li></ul>'
@@ -1038,6 +1040,15 @@ function fdnp_install_legal_pages() {
 	foreach ( $pages as $slug => $page ) {
 		$existing = get_page_by_path( $slug, OBJECT, 'page' );
 		if ( $existing ) {
+			if ( $overwrite ) {
+				wp_update_post(
+					array(
+						'ID'           => (int) $existing->ID,
+						'post_title'   => $page['title'],
+						'post_content' => wp_slash( $page['content'] ),
+					)
+				);
+			}
 			continue;
 		}
 		wp_insert_post(
@@ -1056,11 +1067,11 @@ function fdnp_install_legal_pages() {
 
 /**
  * Complète les contenus structurants créés à l’activation (nouvelles fiches Personnages,
- * pages légales) sans jamais modifier les contenus existants.
+ * pages légales, champs des personnages) et met à jour les pages légales.
  */
 function fdnp_maybe_upgrade_content() {
 	$version = (int) get_option( 'fdnp_content_version', 1 );
-	if ( $version >= 3 ) {
+	if ( $version >= 4 ) {
 		return;
 	}
 	if ( $version < 2 && post_type_exists( 'personnage' ) && function_exists( 'fdnp_install_personnages' ) ) {
@@ -1069,9 +1080,43 @@ function fdnp_maybe_upgrade_content() {
 	if ( $version < 3 ) {
 		fdnp_install_legal_pages();
 	}
-	update_option( 'fdnp_content_version', 3, false );
+	if ( $version < 4 ) {
+		fdnp_install_legal_pages( true );
+		if ( function_exists( 'fdnp_upgrade_personnages_fields' ) ) {
+			fdnp_upgrade_personnages_fields();
+		}
+	}
+	update_option( 'fdnp_content_version', 4, false );
 }
 add_action( 'init', 'fdnp_maybe_upgrade_content', 30 );
+
+/**
+ * Remplace « Michel Corteville » par « le père Michel Corteville » dans les contenus
+ * et titres affichés (sans doubler la mention lorsqu’elle est déjà présente).
+ *
+ * @param string $text Texte ou HTML.
+ * @return string
+ */
+function fdnp_pere_corteville_text( $text ) {
+	if ( ! is_string( $text ) || false === strpos( $text, 'Corteville' ) ) {
+		return $text;
+	}
+	if ( false !== strpos( $text, 'père Michel Corteville' ) && false === strpos( $text, 'Michel Corteville' ) ) {
+		return $text;
+	}
+	// Tournures avec préposition « de » : « du père Michel Corteville ».
+	$text = preg_replace( '/\bde\s+Michel\s+Corteville\b/u', 'du père Michel Corteville', $text );
+	// Formes déjà précédées de « père » ou « Père » : ne pas toucher.
+	$text = preg_replace( '/(?<!père )(?<!Père )\bMichel\s+Corteville\b/u', 'le père Michel Corteville', $text );
+	// Accords résiduels éventuels.
+	$text = str_replace( array( 'de le père Michel Corteville', 'à le père Michel Corteville' ), array( 'du père Michel Corteville', 'au père Michel Corteville' ), $text );
+	return $text;
+}
+add_filter( 'the_title', 'fdnp_pere_corteville_text', 5 );
+add_filter( 'the_content', 'fdnp_pere_corteville_text', 4 );
+add_filter( 'get_the_excerpt', 'fdnp_pere_corteville_text', 5 );
+add_filter( 'comment_text', 'fdnp_pere_corteville_text', 5 );
+add_filter( 'widget_text', 'fdnp_pere_corteville_text', 5 );
 
 /**
  * URL de téléchargement du recueil (PDF).

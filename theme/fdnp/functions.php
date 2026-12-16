@@ -9,13 +9,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'FDNP_VERSION', '1.4.0' );
+define( 'FDNP_VERSION', '1.5.0' );
 
 require_once get_template_directory() . '/inc/setup.php';
 require_once get_template_directory() . '/inc/features.php';
 require_once get_template_directory() . '/inc/section-colors.php';
 require_once get_template_directory() . '/inc/template-tags.php';
 require_once get_template_directory() . '/inc/personnages-data.php';
+require_once get_template_directory() . '/inc/letter-slider.php';
 
 /**
  * Réglages du thème.
@@ -90,6 +91,10 @@ function fdnp_enqueue_assets() {
 		'ajaxUrl'     => esc_url_raw( admin_url( 'admin-ajax.php' ) ),
 		'canEditPalette' => current_user_can( 'edit_theme_options' ),
 	);
+	if ( is_singular( 'post' ) ) {
+		$fdnp_data['letterNav']      = fdnp_letter_nav_meta( get_queried_object_id() );
+		$fdnp_data['letterEndpoint'] = esc_url_raw( rest_url( 'fdnp/v1/letter/' ) );
+	}
 	if ( current_user_can( 'edit_theme_options' ) ) {
 		$fdnp_data = array_merge(
 			$fdnp_data,
@@ -207,7 +212,8 @@ function fdnp_wrap_citations( $html ) {
  * @return string
  */
 function fdnp_letter_content_filter( $content ) {
-	if ( is_admin() || ! is_singular( 'post' ) || ! in_the_loop() || ! is_main_query() ) {
+	$slide_render = function_exists( 'fdnp_is_rendering_letter_slide' ) && fdnp_is_rendering_letter_slide();
+	if ( is_admin() || ( ! $slide_render && ( ! is_singular( 'post' ) || ! in_the_loop() || ! is_main_query() ) ) ) {
 		return $content;
 	}
 

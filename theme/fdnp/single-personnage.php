@@ -10,6 +10,15 @@ while ( have_posts() ) :
 	$perso_id = get_the_ID();
 	$role     = get_post_meta( $perso_id, '_fdnp_role', true );
 	$dates    = get_post_meta( $perso_id, '_fdnp_dates', true );
+	$civility = get_post_meta( $perso_id, '_fdnp_title', true );
+	$first    = get_post_meta( $perso_id, '_fdnp_first_name', true );
+	$last     = get_post_meta( $perso_id, '_fdnp_last_name', true );
+	$birth    = get_post_meta( $perso_id, '_fdnp_birth_date', true );
+	$death    = get_post_meta( $perso_id, '_fdnp_death_date', true );
+	$place    = get_post_meta( $perso_id, '_fdnp_place', true );
+	if ( ! $dates && ( $birth || $death ) ) {
+		$dates = trim( $birth . ( $death ? '–' . $death : '' ), '–' );
+	}
 	$group    = get_post_meta( $perso_id, '_fdnp_group', true );
 	$color    = get_post_meta( $perso_id, '_fdnp_color', true );
 	$color    = $color ? $color : 'paper';
@@ -40,6 +49,7 @@ while ( have_posts() ) :
 						<h1 class="display display--hero" data-split="chars"><?php the_title(); ?></h1>
 						<?php if ( $role ) : ?><p class="perso-hero__role" data-reveal><?php echo esc_html( $role ); ?></p><?php endif; ?>
 						<?php if ( $dates ) : ?><p class="perso-hero__dates" data-reveal><?php echo esc_html( $dates ); ?></p><?php endif; ?>
+						<?php if ( $place ) : ?><p class="perso-hero__place" data-reveal>Pays / lieu : <?php echo esc_html( $place ); ?></p><?php endif; ?>
 					</div>
 					<figure class="perso-hero__visual" data-reveal>
 						<div class="perso-portrait perso-portrait--<?php echo esc_attr( $color ); ?>">
@@ -59,6 +69,17 @@ while ( have_posts() ) :
 				<div class="perso-body__grid">
 					<aside class="perso-body__aside" data-reveal>
 						<p class="kicker">Portrait</p>
+						<dl class="perso-body__facts">
+							<?php if ( $civility ) : ?><div><dt>Titre</dt><dd><?php echo esc_html( $civility ); ?></dd></div><?php endif; ?>
+							<?php if ( $first ) : ?><div><dt>Prénom</dt><dd><?php echo esc_html( $first ); ?></dd></div><?php endif; ?>
+							<?php if ( $last ) : ?><div><dt>Nom</dt><dd><?php echo esc_html( $last ); ?></dd></div><?php endif; ?>
+							<?php if ( $role ) : ?><div><dt>Fonction</dt><dd><?php echo esc_html( $role ); ?></dd></div><?php endif; ?>
+							<?php if ( $birth ) : ?><div><dt>Naissance</dt><dd><?php echo esc_html( $birth ); ?></dd></div><?php endif; ?>
+							<?php if ( $death ) : ?><div><dt>Décès</dt><dd><?php echo esc_html( $death ); ?></dd></div><?php endif; ?>
+							<?php if ( $place ) : ?><div><dt>Pays / lieu</dt><dd><?php echo esc_html( $place ); ?></dd></div><?php endif; ?>
+							<?php if ( $group ) : ?><div><dt>Groupe</dt><dd><?php echo esc_html( $group ); ?></dd></div><?php endif; ?>
+							<div><dt>Lettres liées</dt><dd><?php echo esc_html( count( $letter_ids ) ); ?></dd></div>
+						</dl>
 						<p class="perso-body__meta"><?php echo esc_html( count( $letter_ids ) ); ?> texte<?php echo count( $letter_ids ) > 1 ? 's' : ''; ?> lié<?php echo count( $letter_ids ) > 1 ? 's' : ''; ?> dans le recueil</p>
 						<a class="text-link text-link--bar" href="<?php echo esc_url( fdnp_page_url( 'sommaire-des-lettres' ) ); ?>">Retrouver tout le sommaire</a>
 					</aside>

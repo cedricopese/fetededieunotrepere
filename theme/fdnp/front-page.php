@@ -61,7 +61,7 @@ foreach ( $wheel_slugs as $slug ) {
 		<div class="hero__copy">
 			<p class="kicker" data-reveal>Recueil de lettres &amp; de documents <span>1932—2024</span></p>
 			<h1 class="hero__title display" id="hero-title" data-split="chars">Fêter Dieu<br><em>notre Père,</em><br>semer la joie.</h1>
-			<p class="hero__lead" data-reveal><?php echo fdnp_link_personnages( '74 lettres et documents, rassemblés par Michel Corteville, qui retracent la demande d’une fête liturgique en l’honneur de Dieu le Père. Un patrimoine à lire, à étudier et à partager librement.' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
+			<p class="hero__lead" data-reveal><?php echo fdnp_link_personnages( '74 lettres et documents, rassemblés par le père Michel Corteville, qui retracent la demande d’une fête liturgique en l’honneur de Dieu le Père. Un patrimoine à lire, à étudier et à partager librement.' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
 			<div class="hero__actions" data-reveal>
 				<a class="btn btn--solid" href="<?php echo esc_url( fdnp_page_url( 'sommaire-des-lettres' ) ); ?>"><span>Explorer le sommaire</span><span class="btn__icon" aria-hidden="true">→</span></a>
 				<a class="btn btn--line" href="<?php echo esc_url( fdnp_page_url( 'a-propos' ) ); ?>"><span>Découvrir le projet</span><span class="btn__icon" aria-hidden="true">↗</span></a>
@@ -89,9 +89,10 @@ foreach ( $wheel_slugs as $slug ) {
 	</div>
 </section>
 
-<section class="manifeste bg-paper" id="manifeste">
-	<div class="shell shell--wide">
-		<div class="manifeste__grid">
+<section class="manifeste bg-paper" id="manifeste" data-manifeste>
+	<div class="manifeste__stage" data-manifeste-stage>
+		<div class="shell shell--wide">
+			<div class="manifeste__grid">
 			<div class="manifeste__aside" data-reveal>
 				<p class="kicker">Le recueil</p>
 				<p class="manifeste__aside-note">Un dossier de lettres, ouvert à tous.</p>
@@ -109,9 +110,10 @@ foreach ( $wheel_slugs as $slug ) {
 					<span class="manifeste-wheel__arrow" aria-hidden="true">→</span>
 				</a>
 			</div>
-			<div class="manifeste__more" data-reveal>
-				<p>Le recueil rassemble ces voix, leurs arguments, les réponses et les études auxquelles elles ont donné lieu. Chaque document est reproduit avec sa présentation, ses notes et ses illustrations.</p>
-				<p>Un accès libre, sans inscription : de quoi lire, étudier, citer et transmettre.</p>
+				<div class="manifeste__more" data-reveal>
+					<p>Le recueil rassemble ces voix, leurs arguments, les réponses et les études auxquelles elles ont donné lieu. Chaque document est reproduit avec sa présentation, ses notes et ses illustrations.</p>
+					<p>Un accès libre, sans inscription : de quoi lire, étudier, citer et transmettre.</p>
+				</div>
 			</div>
 		</div>
 	</div>
@@ -198,7 +200,7 @@ foreach ( $wheel_slugs as $slug ) {
 		<div class="mission__grid">
 			<div class="mission__quote" data-reveal>
 				<blockquote>«&nbsp;Courage et en<br>avant&nbsp;!&nbsp;»</blockquote>
-				<p class="mission__cite"><?php echo fdnp_link_personnages( 'Mgr Felipe Arizmendi — échange avec Michel Corteville, 29 novembre 2024' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
+				<p class="mission__cite"><?php echo fdnp_link_personnages( 'Mgr Felipe Arizmendi — échange avec le père Michel Corteville, 29 novembre 2024' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
 			</div>
 			<div class="mission__side" data-reveal>
 				<p class="mission__text">Ce recueil est mis gratuitement à la disposition de tous : croyants, chercheurs, pasteurs, curieux. Que ces lettres soient lues, étudiées et transmises.</p>

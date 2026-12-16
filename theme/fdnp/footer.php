@@ -23,12 +23,13 @@ $fdnp_share_text = rawurlencode( 'Fête de Dieu Notre Père — recueil de lettr
 				<span class="brand__cross"><?php fdnp_cross(); ?></span>
 				<span class="brand__name">Fête de Dieu <em>Notre Père</em></span>
 			</a>
-			<p class="site-foot__statement"><?php echo fdnp_link_personnages( 'Un recueil de lettres et de documents rassemblés par Michel Corteville, mis librement à la disposition de tous pour redécouvrir la demande d’une fête en l’honneur de Dieu le Père.' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
+			<p class="site-foot__statement"><?php echo fdnp_link_personnages( 'Un recueil de lettres et de documents rassemblés par le père Michel Corteville, mis librement à la disposition de tous pour redécouvrir la demande d’une fête en l’honneur de Dieu le Père.' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
 			<p class="site-foot__edition">Volume II · <em>Fêter notre Père et semer la joie</em><br>Textes reproduits d’après le recueil. Illustrations issues de l’ouvrage.</p>
 			<div class="site-foot__download">
 				<a class="btn btn--foot-download" href="<?php echo esc_url( fdnp_recueil_pdf_url() ); ?>" download="Fete-de-Dieu-Notre-Pere-Recueil.pdf" target="_blank" rel="noopener"><span>Télécharger le recueil</span><span class="btn__icon" aria-hidden="true">↓</span></a>
 				<p class="site-foot__download-note">Édition intégrale · PDF · 4,9 Mo</p>
 			</div>
+			<p class="site-foot__independence">Site documentaire indépendant, sans lien officiel avec le Saint-Siège ou une institution ecclésiale.</p>
 		</div>
 
 		<nav class="site-foot__nav" aria-label="Navigation pied de page">
@@ -50,7 +51,6 @@ $fdnp_share_text = rawurlencode( 'Fête de Dieu Notre Père — recueil de lettr
 				<a class="share-btn" href="https://wa.me/?text=<?php echo esc_attr( $fdnp_share_text . '%20' . $fdnp_share_url ); ?>" target="_blank" rel="noopener" aria-label="Partager sur WhatsApp"><?php echo fdnp_icon( 'whatsapp' ); // phpcs:ignore ?><span>WhatsApp</span></a>
 				<a class="share-btn" href="https://www.facebook.com/sharer/sharer.php?u=<?php echo esc_attr( $fdnp_share_url ); ?>" target="_blank" rel="noopener" aria-label="Partager sur Facebook"><?php echo fdnp_icon( 'facebook' ); // phpcs:ignore ?><span>Facebook</span></a>
 			</div>
-			<p class="site-foot__social-note">Site documentaire indépendant, sans lien officiel avec le Saint-Siège ou une institution ecclésiale.</p>
 		</div>
 	</div>
 
@@ -82,6 +82,18 @@ $fdnp_share_text = rawurlencode( 'Fête de Dieu Notre Père — recueil de lettr
 </footer>
 </div><!-- /.fdnp-rolly-scene -->
 </div><!-- /.fdnp-rolly-app -->
+
+<?php if ( is_singular( 'post' ) ) : ?>
+	<?php $fdnp_arrows = fdnp_letter_nav_meta( get_queried_object_id() ); ?>
+	<div class="letter-arrows" data-letter-arrows aria-label="Navigation entre les lettres">
+		<a class="letter-arrows__btn letter-arrows__btn--prev<?php echo $fdnp_arrows['prev'] ? '' : ' is-disabled'; ?>" href="<?php echo esc_url( $fdnp_arrows['prev'] ? $fdnp_arrows['prev']['url'] : '#' ); ?>" data-letter-prev aria-label="<?php echo esc_attr( $fdnp_arrows['prev'] ? 'Lettre précédente : ' . $fdnp_arrows['prev']['title'] : 'Aucune lettre précédente' ); ?>"<?php echo $fdnp_arrows['prev'] ? '' : ' aria-disabled="true"'; ?>>
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4 7 12l8 8"/></svg>
+		</a>
+		<a class="letter-arrows__btn letter-arrows__btn--next<?php echo $fdnp_arrows['next'] ? '' : ' is-disabled'; ?>" href="<?php echo esc_url( $fdnp_arrows['next'] ? $fdnp_arrows['next']['url'] : '#' ); ?>" data-letter-next aria-label="<?php echo esc_attr( $fdnp_arrows['next'] ? 'Lettre suivante : ' . $fdnp_arrows['next']['title'] : 'Aucune lettre suivante' ); ?>"<?php echo $fdnp_arrows['next'] ? '' : ' aria-disabled="true"'; ?>>
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 4 8 8-8 8"/></svg>
+		</a>
+	</div>
+<?php endif; ?>
 
 <?php wp_footer(); ?>
 </body>

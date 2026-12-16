@@ -79,7 +79,7 @@ function fdnp_personnages_data() {
 		array(
 			'name' => 'Felipe Arizmendi', 'slug' => 'felipe-arizmendi', 'role' => 'Archevêque émérite de San Cristóbal de Las Casas', 'dates' => 'né en 1940', 'group' => 'Évêques & responsables', 'color' => 'forest', 'photo' => 'theme:assets/images/felipe-arizmendi.jpg',
 			'refs' => array( 'T.77' ),
-			'bio' => array( 'Évêque émérite de San Cristóbal de Las Casas, au Chiapas (Mexique), Mgr Felipe Arizmendi échange par courriels avec Michel Corteville à la fin de novembre 2024.', 'De son bref encouragement — « Courage et en avant ! » — au discernement pastoral qu’il exprime sur la fête du Père, cet échange (T.77) clôt le recueil.' ),
+			'bio' => array( 'Évêque émérite de San Cristóbal de Las Casas, au Chiapas (Mexique), Mgr Felipe Arizmendi échange par courriels avec le père Michel Corteville à la fin de novembre 2024.', 'De son bref encouragement — « Courage et en avant ! » — au discernement pastoral qu’il exprime sur la fête du Père, cet échange (T.77) clôt le recueil.' ),
 		),
 		array(
 			'name' => 'Joseph Arnaouti', 'slug' => 'joseph-arnaouti', 'role' => 'Archevêque arménien-catholique de Damas', 'dates' => 'né en 1937', 'group' => 'Évêques & responsables', 'color' => 'flame',
@@ -207,9 +207,9 @@ function fdnp_personnages_data() {
 			'bio' => array( 'Dans un article du 2 septembre 2001, Maureen Smiles propose de consacrer une « journée spéciale pour Dieu le Père » (T.69).' ),
 		),
 		array(
-			'name' => 'Michel Corteville', 'slug' => 'michel-corteville', 'role' => 'Éditeur du recueil', 'dates' => 'XXe-XXIe s.', 'group' => 'Le recueil', 'color' => 'forest',
+			'name' => 'Père Michel Corteville', 'slug' => 'michel-corteville', 'role' => 'Éditeur du recueil', 'dates' => 'XXe-XXIe s.', 'group' => 'Le recueil', 'color' => 'forest',
 			'refs' => array( 'T.77' ),
-			'bio' => array( 'Michel Corteville a rassemblé et établi le recueil Fêter notre Père et semer la joie, dont les documents du volume II sont reproduits sur ce site.', 'Il en signe la présentation de chaque pièce et dialogue avec plusieurs auteurs, notamment Mgr Felipe Arizmendi à la fin de novembre 2024 (T.77).' ),
+			'bio' => array( 'Le père Michel Corteville a rassemblé et établi le recueil Fêter notre Père et semer la joie, dont les documents du volume II sont reproduits sur ce site.', 'Il en signe la présentation de chaque pièce et dialogue avec plusieurs auteurs, notamment Mgr Felipe Arizmendi à la fin de novembre 2024 (T.77).' ),
 		),
 	);
 }

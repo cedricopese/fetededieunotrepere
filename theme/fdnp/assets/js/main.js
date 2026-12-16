@@ -18,6 +18,35 @@
 	var chronoEl = null;
 	var veilBusy = false;
 	var marqueeTween = null;
+	var postRollyFns = [];
+	var postRollyPending = false;
+
+	function onPostRolly(fn) {
+		if (typeof fn === 'function') {
+			postRollyFns.push(fn);
+		}
+	}
+
+	// Exécuté dans une microtâche juste après la mise à jour des scènes par Rolly,
+	// avant le rendu du navigateur : les sections épinglées restent parfaitement fixes.
+	function triggerPostRolly() {
+		if (postRollyPending) {
+			return;
+		}
+		postRollyPending = true;
+		var run = function () {
+			postRollyPending = false;
+			for (var i = 0; i < postRollyFns.length; i++) {
+				try { postRollyFns[i](); } catch (err) {}
+			}
+		};
+		if (typeof queueMicrotask === 'function') {
+			queueMicrotask(run);
+		} else {
+			Promise.resolve().then(run);
+		}
+	}
+	window.fdnpTriggerPostRolly = triggerPostRolly;
 
 	function clamp(value, min, max) {
 		return Math.min(max, Math.max(min, value));
@@ -686,8 +715,18 @@
 			}
 			if (head) {
 				head.classList.toggle('is-scrolled', current > 14);
+				// Verrouillage de la chronologie : la navigation ne doit jamais réapparaître
+				// tant que la section est épinglée, même en remontant.
+				var chronoLocked = false;
+				if (chronoEl) {
+					var cr = chronoEl.getBoundingClientRect();
+					chronoLocked = cr.top <= 0.5 && cr.bottom >= window.innerHeight - 1;
+				}
 				if (head.classList.contains('is-menu')) {
 					head.classList.remove('is-hidden');
+					hiddenUpDistance = 0;
+				} else if (chronoLocked) {
+					head.classList.add('is-hidden');
 					hiddenUpDistance = 0;
 				} else {
 					var diff = lastScroll === null ? 0 : current - lastScroll;
@@ -808,13 +847,15 @@
 			rollyInstance = null;
 		}
 		try {
+			// Mobile / tablette : lissage un peu plus réactif que sur ordinateur.
+			var isTouch = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 1000;
 			rollyInstance = window.rolly({
 				view: view,
 				native: true,
 				noScrollBar: true,
 				preload: false,
 				autoUpdate: true,
-				ease: 0.082,
+				ease: isTouch ? 0.135 : 0.082,
 				scenes: {
 					selector: '[data-scene]',
 					speed: 1
@@ -827,6 +868,7 @@
 					if (window.fdnpRollyChange) {
 						window.fdnpRollyChange(rollyCurrent, scrollMax);
 					}
+					triggerPostRolly();
 				},
 				ready: function (state) {
 					rollyCurrent = Math.abs(state.current || 0);
@@ -834,6 +876,7 @@
 					if (window.fdnpRollyChange) {
 						window.fdnpRollyChange(rollyCurrent, scrollMax);
 					}
+					triggerPostRolly();
 				}
 			});
 			rollyInstance.init();
@@ -971,8 +1014,6 @@
 			return { step: step, chars: chars, paras: paras };
 		});
 
-		// Demi-largeur du palier magnétique autour de chaque repère (en unités d’étape).
-		var plate = 0.17;
 		var rawProgress = 0;
 		var lastRevealKey = '';
 		var lastIdx = -1;
@@ -1023,11 +1064,9 @@
 			}
 			var fromP = parts[fromIdx];
 			var toP = parts[toIdx];
-			// Le texte précédent s’efface en début de transition.
 			var fromOp = 1 - smooth01(t / 0.4);
 			fromP.step.style.opacity = fromOp.toFixed(3);
 			fromP.step.classList.toggle('is-active', t < 0.5);
-			// Le texte suivant se révèle, caractère par caractère, puis par paragraphes.
 			var toOp = smooth01((t - 0.2) / 0.26);
 			toP.step.style.opacity = toOp.toFixed(3);
 			toP.step.classList.toggle('is-active', t >= 0.5);
@@ -1053,6 +1092,7 @@
 			}
 		}
 
+		// Progression strictement linéaire avec le scroll : aucun magnétisme, aucune inertie.
 		function update() {
 			var rect = chronoEl.getBoundingClientRect();
 			var maxDelta = Math.max(0, chronoEl.offsetHeight - stage.offsetHeight);
@@ -1060,56 +1100,33 @@
 			stage.style.transform = 'translate3d(0,' + delta.toFixed(2) + 'px,0)';
 			var raw = maxDelta > 0.5 ? clamp(-rect.top / maxDelta, 0, 1) : 0;
 			rawProgress = raw;
+			var u = count > 1 ? raw * (count - 1) : 0;
 
-			var u = raw * (count - 1);
-			var fromIdx = 0;
-			var toIdx = 0;
-			var t = 0;
-			var idx = 0;
-			var magU = 0;
-			var plateau = true;
-			if (count <= 1) {
-				fromIdx = 0; toIdx = 0; t = 0; idx = 0; magU = 0; plateau = true;
-			} else if (u <= plate) {
-				fromIdx = 0; toIdx = 0; t = 0; idx = 0; magU = 0; plateau = true;
-			} else if (u >= count - 1 - plate) {
-				fromIdx = count - 1; toIdx = count - 1; t = 0; idx = count - 1; magU = count - 1; plateau = true;
-			} else {
-				var i = Math.floor(u);
-				if (i > count - 2) { i = count - 2; }
-				var f = u - i;
-				if (f <= plate) {
-					fromIdx = i; toIdx = i; t = 0; idx = i; magU = i; plateau = true;
-				} else if (f >= 1 - plate) {
-					fromIdx = i + 1; toIdx = i + 1; t = 0; idx = i + 1; magU = i + 1; plateau = true;
-				} else {
-					var a = (f - plate) / (1 - 2 * plate);
-					t = smooth01(a);
-					fromIdx = i; toIdx = i + 1; idx = t < 0.5 ? i : i + 1; magU = i + t; plateau = false;
-				}
-			}
-			var p = count > 1 ? magU / (count - 1) : 0;
-			chronoState.raw = raw;
-			chronoState.progress = p;
-
-			// Curseur (poignée) et barre : parfaitement calés sur la progression magnétisée.
+			// Barre et poignée : position exacte du scroll, sans lissage ni magnétisme.
 			if (barEl) {
-				barEl.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+				barEl.style.transform = 'scaleX(' + raw.toFixed(4) + ')';
 			}
 			if (handle) {
-				handle.style.left = (p * 100).toFixed(3) + '%';
+				handle.style.left = (raw * 100).toFixed(3) + '%';
 			}
+			chronoState.raw = raw;
+			chronoState.progress = raw;
 
-			// Révélation du texte : chaque frame dépend uniquement de la position de scroll.
+			var i = count > 1 ? Math.min(count - 2, Math.floor(u)) : 0;
+			var f = count > 1 ? clamp(u - i, 0, 1) : 0;
+			var fromIdx = count > 1 ? i : 0;
+			var toIdx = count > 1 ? i + 1 : 0;
+			var t = smooth01(f);
+			var idx = clamp(Math.round(u), 0, count - 1);
+
 			var revealKey = fromIdx + '|' + toIdx + '|' + t.toFixed(4);
 			if (revealKey !== lastRevealKey) {
 				lastRevealKey = revealKey;
 				applyReveal(fromIdx, toIdx, t);
 			}
 
-			// Année géante : continue pendant les transitions ; la couleur accent s’allume
-			// exactement lorsque l’année affichée rejoint la date clé du repère actif.
-			var year = chronoInterpYear(keyYears, magU);
+			// Année géante : interpolation continue ; couleur accent quand la date clé est atteinte.
+			var year = chronoInterpYear(keyYears, u);
 			var isYearKey = year === keyYears[idx];
 			if (yearEl) {
 				if (lastYear !== year) {
@@ -1122,7 +1139,6 @@
 				}
 			}
 
-			// Repères et compteur : activés exactement au même instant que l’année clé.
 			if (idx !== lastIdx) {
 				lastIdx = idx;
 				marks.forEach(function (mark, mi) {
@@ -1181,7 +1197,7 @@
 					var targetRaw = clamp(dragStartRaw + (e.clientX - dragStartX) / Math.max(1, br.width), 0, 1);
 					window.scrollTo(0, Math.max(0, dragDocTop + targetRaw * dragMaxDelta));
 				});
-				function endDrag(e) {
+				function endDrag() {
 					if (!dragging) {
 						return;
 					}
@@ -1248,13 +1264,19 @@
 
 		setupInteractions();
 		update();
+		window.fdnpChronoUpdate = update;
+		onPostRolly(update);
 
 		function loop() {
 			window.requestAnimationFrame(loop);
 			if (doc.hidden) {
 				return;
 			}
-			update();
+			// Quand Rolly pilote la page, la mise à jour est faite dans la microtâche
+			// post-Rolly (après transformation de la scène), gage d’une immobilité parfaite.
+			if (!rollyInstance) {
+				update();
+			}
 		}
 		window.requestAnimationFrame(loop);
 		window.addEventListener('resize', update);
@@ -2140,6 +2162,9 @@
 		var roleEl = wrap.querySelector('[data-wheel-role]');
 		var nameEl = wrap.querySelector('[data-wheel-name]');
 		var hintEl = wrap.querySelector('.manifeste-wheel__hint');
+		var section = wrap.closest('.manifeste');
+		var pinStage = section ? section.querySelector('[data-manifeste-stage]') : null;
+		var desktopMQ = window.matchMedia('(min-width: 1121px)');
 		var activeIdx = -1;
 		var labelTimer = null;
 
@@ -2170,28 +2195,77 @@
 			wrap.insertBefore(fb, nameLink);
 		}
 
+		function setLabelContent(person) {
+			if (roleEl) {
+				roleEl.textContent = person.role || '';
+			}
+			if (nameEl) {
+				nameEl.innerHTML = '';
+				var words = String(person.name || '').split(/\s+/);
+				words.forEach(function (word, wi) {
+					if (wi) {
+						nameEl.appendChild(doc.createTextNode(' '));
+					}
+					var w = doc.createElement('span');
+					w.className = 'manifeste-wheel__word';
+					Array.from(word).forEach(function (ch) {
+						var sp = doc.createElement('span');
+						sp.className = 'manifeste-wheel__char';
+						sp.textContent = ch;
+						w.appendChild(sp);
+					});
+					nameEl.appendChild(w);
+				});
+			}
+			if (nameLink) {
+				nameLink.setAttribute('href', person.url || '#');
+				nameLink.setAttribute('aria-label', 'Voir la fiche de ' + person.name);
+				nameLink.style.visibility = 'visible';
+			}
+		}
+
+		function animateLabelIn() {
+			if (!nameLink) {
+				return;
+			}
+			nameLink.classList.remove('is-switching');
+			if (hasGSAP && !reduceMotion) {
+				var chars = nameEl ? nameEl.querySelectorAll('.manifeste-wheel__char') : [];
+				gsap.killTweensOf([nameLink, roleEl, chars]);
+				gsap.fromTo(nameLink, { opacity: 0, x: 18 }, { opacity: 1, x: 0, duration: 0.48, ease: 'power3.out' });
+				if (roleEl) {
+					gsap.fromTo(roleEl, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.45, delay: 0.07, ease: 'power3.out' });
+				}
+				if (chars.length) {
+					gsap.fromTo(chars, { opacity: 0, y: 18, rotateX: -35 }, { opacity: 1, y: 0, rotateX: 0, duration: 0.55, stagger: 0.022, delay: 0.1, ease: 'power3.out' });
+				}
+			}
+		}
+
 		function switchLabel(idx, immediate) {
 			var person = items[idx];
 			if (!person || !nameLink) {
 				return;
 			}
+			window.clearTimeout(labelTimer);
 			var apply = function () {
-				if (nameEl) { nameEl.textContent = person.name; }
-				if (roleEl) { roleEl.textContent = person.role || ''; }
-				nameLink.setAttribute('href', person.url || '#');
-				nameLink.setAttribute('aria-label', 'Voir la fiche de ' + person.name);
-				nameLink.style.visibility = 'visible';
+				setLabelContent(person);
+				animateLabelIn();
 			};
-			if (immediate || reduceMotion) {
+			if (immediate || reduceMotion || !hasGSAP || nameLink.style.visibility === 'hidden') {
 				apply();
 				return;
 			}
-			nameLink.classList.add('is-switching');
-			window.clearTimeout(labelTimer);
-			labelTimer = window.setTimeout(function () {
-				apply();
-				nameLink.classList.remove('is-switching');
-			}, 160);
+			var chars = nameEl ? nameEl.querySelectorAll('.manifeste-wheel__char') : [];
+			gsap.killTweensOf([nameLink, roleEl, chars]);
+			var tl = gsap.timeline();
+			if (chars.length) {
+				tl.to(chars, { opacity: 0, y: -12, duration: 0.16, stagger: 0.008, ease: 'power2.in' }, 0);
+			}
+			if (roleEl) {
+				tl.to(roleEl, { opacity: 0, y: -6, duration: 0.16, ease: 'power2.in' }, 0);
+			}
+			labelTimer = window.setTimeout(apply, 165);
 		}
 
 		var THREE = window.THREE;
@@ -2213,6 +2287,9 @@
 			wrap.classList.add('is-fallback');
 			buildFallback();
 			switchLabel(0, true);
+			if (section && pinStage) {
+				section.style.height = '';
+			}
 			return;
 		}
 
@@ -2275,7 +2352,6 @@
 			var bg = paletteBg[person.color] || paletteBg.paper;
 			ctx.fillStyle = bg;
 			ctx.fillRect(0, 0, TW, TH);
-			// Motif discret : grand cercle et croix fines.
 			ctx.save();
 			ctx.globalAlpha = 0.16;
 			ctx.strokeStyle = (person.color === 'forest' || person.color === 'ink') ? '#f9f6f1' : '#29231a';
@@ -2301,7 +2377,6 @@
 		}
 
 		function drawPhoto(ctx, img) {
-			// Recadrage couverture 9/16, visage vers le haut.
 			var srcAspect = img.width / img.height;
 			var dstAspect = TW / TH;
 			ctx.fillStyle = '#f9f6f1';
@@ -2363,47 +2438,50 @@
 			cards.push({ mesh: mesh, mat: mat, uniforms: uniforms, person: person, base: (index / items.length) * Math.PI * 2 });
 		});
 
-		var mqMobile = window.matchMedia('(max-width: 1120px)');
-		var mobile = mqMobile.matches;
+		var mobile = !desktopMQ.matches;
 		var theta = 0;
 		var omega = 0;
-		var autoOmega = 0.13;
+		var autoOmega = 0.26;
+		var autoEnabled = true;
 		var dragging = false;
 		var pointerId = null;
 		var lastX = 0;
+		var lastY = 0;
 		var lastMoveTime = 0;
-		var dragOmega = 0;
-		var downX = 0;
-		var downY = 0;
+		var dragTargetOmega = 0;
 		var moved = 0;
 		var lastScrollY = window.pageYOffset || 0;
 		var visible = true;
 		var lastTime = window.performance.now();
-		var R_vert = 2.66;
-		var tilt = 0.42;
-		var cosTilt = Math.cos(tilt);
-		var sinTilt = Math.sin(tilt);
+		var R_vert = 3.0;
 		var R_horiz = 2.12;
-		var distVert = 12.6;
+		var distVert = 5.6;
 		var distHoriz = 4.55;
+		var pinState = {
+			active: false,
+			wasPinned: false,
+			s: 0,
+			lastS: 0,
+			entryTheta: 0,
+			autoAccum: 0,
+			completed: false
+		};
 
 		function resize() {
 			var w = Math.max(1, stage.clientWidth);
 			var h = Math.max(1, stage.clientHeight);
-			mobile = mqMobile.matches;
+			mobile = !desktopMQ.matches;
 			renderer.setSize(w, h, false);
 			camera.aspect = w / h;
 			camera.updateProjectionMatrix();
+			var tanV = Math.tan((camera.fov * Math.PI / 180) / 2);
 			if (mobile) {
-				var tanH = Math.tan((camera.fov * Math.PI / 180) / 2);
-				var dv = (cardH / 2) / (tanH * 0.56);
+				var dv = (cardH / 2) / (tanV * 0.56);
 				distHoriz = Math.max(4.1, dv);
 				camera.position.set(0, 0, distHoriz);
 			} else {
-				var tanV = Math.tan((camera.fov * Math.PI / 180) / 2);
-				var needH = ((2 * R_vert * cosTilt + cardH) / 2) / (tanV * 0.9);
-				var needW = ((2 * R_vert + cardW) / 2) / (tanV * camera.aspect * 0.9);
-				distVert = Math.max(needH, needW);
+				var dv2 = (cardH / 2) / (tanV * 0.5);
+				distVert = Math.max(5.0, dv2);
 				camera.position.set(0, 0, distVert);
 			}
 			camera.lookAt(0, 0, 0);
@@ -2428,49 +2506,86 @@
 			switchLabel(idx, immediate);
 		}
 
-		function updateWheel(dt) {
-			if (!dragging) {
-				// Physique réelle : inertie amortie qui revient lentement à la rotation automatique.
-				omega += (autoOmega - omega) * Math.min(1, dt * 0.62);
-				omega *= Math.exp(-dt * 0.28);
-				theta += omega * dt;
-			} else {
-				theta += omega * dt;
+		function updatePin() {
+			if (!section || !pinStage) {
+				return;
 			}
+			mobile = !desktopMQ.matches;
+			if (mobile) {
+				pinStage.style.transform = '';
+				pinState.active = false;
+				pinState.wasPinned = false;
+				pinState.completed = false;
+				pinState.autoAccum = 0;
+				pinState.s = 0;
+				return;
+			}
+			var rect = section.getBoundingClientRect();
+			var vh = window.innerHeight || 1;
+			var maxDelta = Math.max(0, section.offsetHeight - pinStage.offsetHeight);
+			var delta = clamp(-rect.top, 0, maxDelta);
+			pinStage.style.transform = 'translate3d(0,' + delta.toFixed(2) + 'px,0)';
+			var active = rect.top <= 0.5 && rect.bottom >= vh - 1 && maxDelta > 1;
+			var s = maxDelta > 1 ? clamp(-rect.top / maxDelta, 0, 1) : 0;
+			if (rect.top > 1) {
+				// La section est de nouveau sous le haut de l'écran : on réarme le tour complet.
+				pinState.completed = false;
+				pinState.autoAccum = 0;
+				autoEnabled = !dragging;
+			}
+			if (active) {
+				if (!pinState.wasPinned) {
+					pinState.wasPinned = true;
+					if (!pinState.completed) {
+						pinState.entryTheta = theta;
+						pinState.autoAccum = 0;
+						pinState.lastS = s;
+					}
+				}
+				pinState.active = true;
+				pinState.s = s;
+			} else {
+				pinState.wasPinned = false;
+				pinState.active = false;
+				pinState.s = s;
+			}
+		}
+		onPostRolly(updatePin);
+		updatePin();
+
+		function updateWheel(dt) {
+			var desktop = !mobile;
 			var R = mobile ? R_horiz : R_vert;
-			var frontZ = mobile ? R * 0.45 : R * sinTilt;
-			var backZ = mobile ? R * 0.45 - 2 * R : -R * sinTilt;
+			var frontZ = R * 0.45;
+			var backZ = -R * 1.55;
 			var range = Math.max(0.001, frontZ - backZ);
 			var bestIdx = 0;
 			var bestZ = -Infinity;
 			for (var i = 0; i < cards.length; i++) {
 				var card = cards[i];
-				var a = card.base + theta;
+				var a = card.base + theta - Math.PI / 2;
 				var x, y, z;
 				if (mobile) {
-					// Roue horizontale : cartes droites, défilant autour d’un axe vertical.
-					var a2 = a - Math.PI / 2;
-					x = Math.sin(a2) * R;
+					// Roue horizontale mobile : cartes droites autour d’un axe vertical.
+					x = Math.sin(a) * R;
 					y = 0;
-					z = Math.cos(a2) * R - R * 0.55;
+					z = Math.cos(a) * R - R * 0.55;
 				} else {
-					// Roue verticale vue de face sur sa largeur, légèrement inclinée en profondeur.
-					var av = a - Math.PI / 2;
-					var y0 = Math.sin(av) * R;
-					x = Math.cos(av) * R;
-					y = y0 * cosTilt;
-					z = -y0 * sinTilt;
+					// Roue verticale bureau : cartes droites autour d’un axe horizontal,
+					// vue de face ; la carte de face est au centre.
+					x = 0;
+					y = Math.sin(a) * R;
+					z = Math.cos(a) * R - R * 0.55;
 				}
 				card.mesh.position.set(x, y, z);
 				var depth = clamp((frontZ - z) / range, 0, 1);
 				var focus = 1 - depth;
-				// Flou et diffusion vers la couleur du papier selon l’éloignement.
 				card.uniforms.uBlur.value = depth * depth * 0.017;
 				card.uniforms.uFog.value = Math.pow(depth, 1.15) * 0.66;
-				card.uniforms.uOpacity.value = clamp(0.28 + focus * 0.72, 0.28, 1);
-				card.mesh.scale.setScalar(0.9 + focus * 0.1);
+				card.uniforms.uOpacity.value = clamp(0.25 + focus * 0.75, 0.25, 1);
+				card.mesh.scale.setScalar(0.88 + focus * 0.12);
 				card.mesh.renderOrder = Math.round((z - backZ) * 100);
-				card.visible = depth < 0.96;
+				card.visible = depth < 0.965;
 				if (z > bestZ) {
 					bestZ = z;
 					bestIdx = i;
@@ -2486,23 +2601,94 @@
 			if (doc.hidden) {
 				return;
 			}
-			var sy = window.pageYOffset || 0;
-			var dy = sy - lastScrollY;
-			lastScrollY = sy;
+			if (rollyInstance) {
+				// Rolly met à jour l'épinglage dans la microtâche post-Rolly.
+			} else {
+				updatePin();
+			}
 			if (!visible) {
 				return;
 			}
-			if (!dragging && Math.abs(dy) > 0.01) {
-				// Le scroll entraîne la roue dans son mouvement, avec une légère impulsion d’inertie.
-				var scrollSpin = -dy * 0.0029;
-				theta += scrollSpin;
-				omega += scrollSpin * 0.9;
+			var dy = 0;
+			if (!rollyInstance) {
+				var sy = window.pageYOffset || 0;
+				dy = sy - lastScrollY;
+				lastScrollY = sy;
 			}
+			var desktop = !mobile;
+			var inPin = desktop && pinState.active;
+
+			if (inPin && !pinState.completed) {
+				var deltaS = pinState.s - pinState.lastS;
+				pinState.lastS = pinState.s;
+				if (!dragging) {
+					// Scroll Rolly : un tour complet sur toute la course épinglée.
+					theta += deltaS * Math.PI * 2;
+					theta += omega * dt;
+					// Seule la rotation automatique (et non un lancer manuel) compte pour le verrou.
+					pinState.autoAccum += clamp(omega, 0, autoOmega) * dt;
+				} else {
+					theta += omega * dt;
+				}
+				if (pinState.s + pinState.autoAccum / (Math.PI * 2) >= 0.999) {
+					pinState.completed = true;
+					theta = pinState.entryTheta + Math.PI * 2;
+					omega = 0;
+					dragTargetOmega = 0;
+					autoEnabled = false;
+					// Libération silencieuse : on avance le scroll Rolly jusqu'à la fin de la course,
+					// la scène reste visuellement fixe grâce à l'épinglage.
+					var rectNow = section.getBoundingClientRect();
+					var maxDelta = Math.max(0, section.offsetHeight - pinStage.offsetHeight);
+					var docTop = rectNow.top + (window.pageYOffset || 0);
+					var targetY = Math.round(docTop + maxDelta);
+					if (targetY - (window.pageYOffset || 0) > 4) {
+						window.scrollTo(0, targetY);
+					}
+				}
+			} else {
+				if (inPin) {
+					pinState.lastS = pinState.s;
+				}
+				if (!dragging && Math.abs(dy) > 0.01) {
+					// Hors verrouillage (mobile et avant l'épinglage) : le scroll entraîne la roue.
+					if (!(desktop && pinState.completed)) {
+						theta += -dy * (mobile ? 0.0029 : 0.0022);
+					}
+				}
+				// L'inertie et la prise manuelle restent actives, y compris après le tour complet.
+				theta += omega * dt;
+			}
+
+			// Physique angulaire : accélération lente à la prise, décélération lente au lancer.
+			if (dragging) {
+				var idle = (now - lastMoveTime) / 1000;
+				if (idle > 0.09) {
+					dragTargetOmega *= Math.exp(-dt * 8.5);
+				}
+				omega += (dragTargetOmega - omega) * Math.min(1, dt * 2.3);
+			} else if (autoEnabled) {
+				// La rotation automatique reprend doucement après le lâcher.
+				omega += (autoOmega - omega) * Math.min(1, dt * 0.2);
+				omega *= Math.exp(-dt * 0.11);
+			} else {
+				// Après le tour complet : simple inertie amortie, la rotation auto est arrêtée.
+				omega *= Math.exp(-dt * 0.55);
+				if (Math.abs(omega) < 0.008) {
+					omega = 0;
+				}
+			}
+
 			updateWheel(dt);
 			renderer.render(scene, camera);
 		}
 
-		// Prise manuelle : glisser pour faire tourner la roue, lancer avec inertie.
+		function angleFactor() {
+			return mobile ? 0.0062 : 0.0086;
+		}
+
+		// Prise manuelle : la rotation automatique s'arrête au grab ; le geste accélère la roue
+		// progressivement et le lancer décélère lentement.
 		stage.addEventListener('pointerdown', function (e) {
 			if (e.button !== undefined && e.button !== 0) {
 				return;
@@ -2510,11 +2696,11 @@
 			dragging = true;
 			pointerId = e.pointerId;
 			lastX = e.clientX;
-			downX = e.clientX;
-			downY = e.clientY;
+			lastY = e.clientY;
 			moved = 0;
 			lastMoveTime = window.performance.now();
-			dragOmega = 0;
+			dragTargetOmega = 0;
+			omega = 0;
 			wrap.classList.add('is-dragging');
 			try { stage.setPointerCapture(pointerId); } catch (err) {}
 		});
@@ -2524,12 +2710,15 @@
 			}
 			var now = window.performance.now();
 			var dx = e.clientX - lastX;
+			var dy = e.clientY - lastY;
 			var dt = Math.max(0.001, (now - lastMoveTime) / 1000);
-			theta += dx * 0.0062;
-			dragOmega = dragOmega * 0.55 + clamp((dx / dt) * 0.0062, -5.5, 5.5) * 0.45;
+			var delta = mobile ? dx : -dy;
+			var target = clamp((delta / dt) * angleFactor(), -6.5, 6.5);
+			dragTargetOmega = dragTargetOmega * 0.45 + target * 0.55;
 			lastX = e.clientX;
+			lastY = e.clientY;
 			lastMoveTime = now;
-			moved += Math.abs(dx) + Math.abs(e.movementY || 0);
+			moved += Math.abs(dx) + Math.abs(dy);
 			if (moved > 6 && e.pointerType === 'mouse' && e.cancelable) {
 				e.preventDefault();
 			}
@@ -2540,7 +2729,7 @@
 			}
 			dragging = false;
 			wrap.classList.remove('is-dragging');
-			var idle = (window.performance.now() - lastMoveTime) / 1000;
+			dragTargetOmega = 0;
 			if (moved < 7 && e && e.type === 'pointerup') {
 				var person = items[activeIdx];
 				if (person && person.url) {
@@ -2551,8 +2740,6 @@
 					link.click();
 					link.remove();
 				}
-			} else {
-				omega = idle > 0.14 ? autoOmega : clamp(dragOmega, -5, 5);
 			}
 			try {
 				if (pointerId !== null && stage.releasePointerCapture) {
@@ -2563,13 +2750,21 @@
 		}
 		stage.addEventListener('pointerup', endDrag);
 		stage.addEventListener('pointercancel', endDrag);
-		stage.addEventListener('lostpointercapture', function () { dragging = false; wrap.classList.remove('is-dragging'); });
+		stage.addEventListener('lostpointercapture', function () {
+			dragging = false;
+			dragTargetOmega = 0;
+			wrap.classList.remove('is-dragging');
+		});
 
+		if (hintEl) {
+			hintEl.textContent = mobile ? 'Glisser' : 'Glisser ou faire défiler';
+		}
 		if (nameLink) {
 			nameLink.style.visibility = 'hidden';
 		}
-		switchLabel(0, true);
 		activeIdx = 0;
+		setLabelContent(items[0]);
+		animateLabelIn();
 		updateWheel(0);
 		renderer.render(scene, camera);
 		window.requestAnimationFrame(tick);
@@ -2965,6 +3160,334 @@
 	}
 
 	/* --------------------------------------------------------------
+	   Lettres : Splide géant avec préchargement intelligent des voisines
+	   -------------------------------------------------------------- */
+	function initLetterSlider() {
+		var root = doc.getElementById('letter-slider');
+		if (!root || !data.letterNav || typeof window.Splide === 'undefined') {
+			return;
+		}
+		var list = root.querySelector('.splide__list');
+		var arrows = doc.querySelector('[data-letter-arrows]');
+		var prevBtn = arrows ? arrows.querySelector('[data-letter-prev]') : null;
+		var nextBtn = arrows ? arrows.querySelector('[data-letter-next]') : null;
+		var endpoint = data.letterEndpoint || '';
+		var navMeta = data.letterNav;
+		var currentId = String(navMeta.current.id);
+		var currentMeta = navMeta;
+		var slideMeta = {};
+		var slideInfo = {};
+		var slidePayloads = {};
+		var loading = {};
+		slideMeta[currentId] = navMeta;
+		slideInfo[currentId] = { seq: navMeta.index };
+		var splide = null;
+		var transitioning = false;
+		var suppressMoved = false;
+		var SPEED = 1150;
+		var EASING = 'cubic-bezier(0.65, 0, 0.35, 1)';
+
+		function slideEls() {
+			return slice(list.children);
+		}
+		function slideIndexById(id) {
+			var els = slideEls();
+			for (var i = 0; i < els.length; i++) {
+				if (els[i].getAttribute('data-letter-id') === String(id)) {
+					return i;
+				}
+			}
+			return -1;
+		}
+		function fetchLetter(id) {
+			id = String(id);
+			if (slideMeta[id] && list.querySelector('[data-letter-id="' + id + '"]')) {
+				return Promise.resolve(slideMeta[id]);
+			}
+			if (loading[id]) {
+				return loading[id];
+			}
+			loading[id] = fetch(endpoint + encodeURIComponent(id), { credentials: 'same-origin' })
+				.then(function (res) {
+					if (!res.ok) {
+						throw new Error('HTTP ' + res.status);
+					}
+					return res.json();
+				})
+				.then(function (payload) {
+					if (!payload || !payload.html || !payload.meta) {
+						throw new Error('Slide invalide');
+					}
+					slideMeta[id] = payload.meta;
+					slideInfo[id] = { seq: payload.meta.index };
+					slidePayloads[id] = payload;
+					delete loading[id];
+					return payload;
+				})
+				.catch(function (err) {
+					delete loading[id];
+					throw err;
+				});
+			return loading[id];
+		}
+		function fixCurrentIndex() {
+			var idx = slideIndexById(currentId);
+			if (idx < 0 || !splide) {
+				return;
+			}
+			if (splide.index !== idx) {
+				var oldSpeed = splide.options.speed;
+				splide.options.speed = 0;
+				splide.go(idx);
+				splide.options.speed = oldSpeed;
+			}
+		}
+		function addSlideSorted(id, payload) {
+			id = String(id);
+			if (slideIndexById(id) >= 0) {
+				return false;
+			}
+			var seq = payload.meta.index;
+			var els = slideEls();
+			var insertAt = els.length;
+			for (var i = 0; i < els.length; i++) {
+				var eid = els[i].getAttribute('data-letter-id');
+				if (slideInfo[eid] && slideInfo[eid].seq > seq) {
+					insertAt = i;
+					break;
+				}
+			}
+			var li = doc.createElement('li');
+			li.className = 'splide__slide';
+			li.setAttribute('data-letter-id', id);
+			li.innerHTML = payload.html;
+			slideMeta[id] = payload.meta;
+			slideInfo[id] = { seq: seq };
+			slidePayloads[id] = payload;
+			suppressMoved = true;
+			splide.add(li, insertAt);
+			fixCurrentIndex();
+			window.setTimeout(function () { suppressMoved = false; }, 60);
+			return true;
+		}
+		function pruneFarSlides() {
+			if (!currentMeta) {
+				return;
+			}
+			var curSeq = currentMeta.index;
+			var els = slideEls();
+			var i = els.length - 1;
+			while (i >= 0) {
+				var id = els[i].getAttribute('data-letter-id');
+				var info = slideInfo[id];
+				if (id !== currentId && info && Math.abs(info.seq - curSeq) > 1) {
+					suppressMoved = true;
+					var removingCurrent = i < slideIndexById(currentId);
+					splide.remove(i);
+					if (removingCurrent) {
+						fixCurrentIndex();
+					}
+					window.setTimeout(function () { suppressMoved = false; }, 60);
+				}
+				i--;
+			}
+			fixCurrentIndex();
+			// Nettoie le cache hors voisines immédiates pour décharger intelligemment la mémoire.
+			Object.keys(slideInfo).forEach(function (id) {
+				var el = list.querySelector('[data-letter-id="' + id + '"]');
+				if (!el) {
+					delete slideInfo[id];
+					delete slidePayloads[id];
+				}
+			});
+		}
+		function preloadNeighbors(callback) {
+			if (!currentMeta) {
+				if (callback) callback();
+				return;
+			}
+			var targets = [];
+			if (currentMeta.prev) { targets.push(currentMeta.prev); }
+			if (currentMeta.next) { targets.push(currentMeta.next); }
+			Promise.all(targets.map(function (t) {
+				return fetchLetter(t.id).catch(function () { return null; });
+			})).then(function () {
+				var els = slideEls();
+				var missing = targets.filter(function (t) {
+					return slideIndexById(t.id) < 0 && slidePayloads[t.id] && slidePayloads[t.id].html;
+				});
+				if (!missing.length) {
+					fixCurrentIndex();
+					if (callback) callback();
+					return;
+				}
+				// Insère dans l'ordre de la séquence sans casser l'index courant.
+				suppressMoved = true;
+				missing.forEach(function (t) {
+					addSlideSorted(t.id, slidePayloads[t.id]);
+				});
+				fixCurrentIndex();
+				window.setTimeout(function () { suppressMoved = false; }, 80);
+				if (callback) callback();
+			});
+		}
+		function setArrow(btn, target, dir) {
+			if (!btn) {
+				return;
+			}
+			if (target) {
+				btn.classList.remove('is-disabled');
+				btn.removeAttribute('aria-disabled');
+				btn.setAttribute('href', target.url || '#');
+				btn.setAttribute('aria-label', (dir < 0 ? 'Lettre précédente : ' : 'Lettre suivante : ') + (target.title || ''));
+			} else {
+				btn.classList.add('is-disabled');
+				btn.setAttribute('aria-disabled', 'true');
+				btn.setAttribute('href', '#');
+				btn.setAttribute('aria-label', dir < 0 ? 'Aucune lettre précédente' : 'Aucune lettre suivante');
+			}
+		}
+		function updateArrows() {
+			if (!currentMeta) {
+				return;
+			}
+			setArrow(prevBtn, currentMeta.prev, -1);
+			setArrow(nextBtn, currentMeta.next, 1);
+		}
+		function goToLetter(targetId, animate) {
+			if (!targetId || transitioning || !splide) {
+				return;
+			}
+			var id = String(targetId);
+			var start = function () {
+				var idx = slideIndexById(id);
+				if (idx < 0) {
+					transitioning = false;
+					return;
+				}
+				transitioning = true;
+				// Remonte en haut de la lettre pendant le glissement horizontal.
+				var top = root.getBoundingClientRect().top + (window.pageYOffset || 0);
+				if (window.pageYOffset > top + 4) {
+					window.scrollTo(0, Math.max(0, Math.round(top)));
+				}
+				if (animate === false) {
+					var oldSpeed = splide.options.speed;
+					splide.options.speed = 0;
+					splide.go(idx);
+					splide.options.speed = oldSpeed;
+					onLetterShown(id);
+				} else {
+					splide.go(idx);
+				}
+			};
+			if (slideIndexById(id) >= 0) {
+				start();
+			} else {
+				transitioning = true;
+				fetchLetter(id).then(function (payload) {
+					suppressMoved = true;
+					addSlideSorted(id, payload);
+					suppressMoved = false;
+					transitioning = false;
+					start();
+				}).catch(function () {
+					transitioning = false;
+				});
+			}
+		}
+		function onLetterShown(id) {
+			id = String(id);
+			var previousId = currentId;
+			currentId = id;
+			currentMeta = slideMeta[id] || currentMeta;
+			transitioning = false;
+			updateArrows();
+			if (currentMeta && currentMeta.current && currentMeta.current.url && previousId !== id) {
+				try {
+					history.pushState({ fdnpLetter: id }, '', currentMeta.current.url);
+				} catch (err) {}
+				document.title = currentMeta.current.title + ' – Fête de Dieu Notre Père';
+			}
+			window.setTimeout(function () {
+				pruneFarSlides();
+				preloadNeighbors();
+			}, 80);
+		}
+
+		function goRelative(dir) {
+			if (!currentMeta) {
+				return;
+			}
+			var target = dir < 0 ? currentMeta.prev : currentMeta.next;
+			if (target) {
+				goToLetter(target.id, true);
+			}
+		}
+
+		splide = new window.Splide(root, {
+			type: 'slide',
+			perPage: 1,
+			arrows: false,
+			pagination: false,
+			drag: false,
+			speed: SPEED,
+			easing: EASING,
+			autoHeight: true,
+			start: 0,
+			omitEnd: false
+		});
+		splide.on('moved', function (idx) {
+			if (suppressMoved) {
+				return;
+			}
+			var els = slideEls();
+			var li = els[idx];
+			if (!li) {
+				transitioning = false;
+				return;
+			}
+			var id = li.getAttribute('data-letter-id');
+			onLetterShown(id);
+		});
+		splide.mount();
+
+		if (prevBtn) {
+			prevBtn.addEventListener('click', function (e) {
+				e.preventDefault();
+				goRelative(-1);
+			});
+		}
+		if (nextBtn) {
+			nextBtn.addEventListener('click', function (e) {
+				e.preventDefault();
+				goRelative(1);
+			});
+		}
+		doc.addEventListener('keydown', function (e) {
+			if (e.defaultPrevented || /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '') || e.ctrlKey || e.metaKey || e.altKey) {
+				return;
+			}
+			if (e.key === 'ArrowLeft') {
+				e.preventDefault();
+				goRelative(-1);
+			} else if (e.key === 'ArrowRight') {
+				e.preventDefault();
+				goRelative(1);
+			}
+		});
+		window.addEventListener('popstate', function () {
+			window.location.reload();
+		});
+
+		updateArrows();
+		// Précharge immédiatement les lettres précédente et suivante.
+		preloadNeighbors(function () {
+			pruneFarSlides();
+		});
+	}
+
+	/* --------------------------------------------------------------
 	   Éditeur DEV en direct : palette, presets, typographie par élément
 	   -------------------------------------------------------------- */
 	function hexToRgb(hex) {
@@ -3085,8 +3608,10 @@
 		var typo = cloneTypoState(data.typography || typoDefaults);
 		var sectionColors = {};
 		var sectionColorDefaults = {};
+		var sectionGroupCommon = {};
 		Object.keys(sectionGroupsAll).forEach(function (gkey) {
 			var group = sectionGroupsAll[gkey];
+			sectionGroupCommon[gkey] = !!group.common;
 			Object.keys(group.fields || {}).forEach(function (fkey) {
 				sectionColorDefaults[gkey + '.' + fkey] = group.fields[fkey].default || '';
 			});
@@ -3139,11 +3664,19 @@
 		function normalizeSectionColors(sc) {
 			var out = {};
 			var src = sc && typeof sc === 'object' ? sc : {};
-			Object.keys(sectionColorDefaults).forEach(function (key) {
-				if (Object.prototype.hasOwnProperty.call(src, key)) {
-					out[key] = String(src[key] === undefined || src[key] === null ? '' : src[key]);
-				} else {
-					out[key] = sectionColorDefaults[key];
+			Object.keys(src).forEach(function (key) {
+				var val = String(src[key] === undefined || src[key] === null ? '' : src[key]);
+				if (Object.prototype.hasOwnProperty.call(sectionColorDefaults, key)) {
+					out[key] = val;
+					return;
+				}
+				if (key.indexOf('::') !== -1) {
+					var parts = key.split('::');
+					var base = parts[1];
+					var gkey = base.split('.')[0];
+					if (parts[0] && Object.prototype.hasOwnProperty.call(sectionColorDefaults, base) && sectionGroupCommon[gkey]) {
+						out[key] = val;
+					}
 				}
 			});
 			return out;
@@ -3307,6 +3840,7 @@
 
 		var sectionGroupsHTML = Object.keys(sectionGroups).map(function (gkey) {
 			var group = sectionGroups[gkey];
+			var isCommon = group.common ? '1' : '0';
 			var fieldsHtml = Object.keys(group.fields || {}).map(function (fkey) {
 				var field = group.fields[fkey];
 				var key = gkey + '.' + fkey;
@@ -3316,11 +3850,11 @@
 				}).join('');
 				return '<div class="fdnp-dev-sc-field">' +
 					'<label>' + escapeHtml(field.label || fkey) + '</label>' +
-					'<select class="fdnp-dev-sc-select" data-sckey="' + escAttr(key) + '" data-scdefault="' + escAttr(defVal) + '">' + opts + '</select>' +
+					'<select class="fdnp-dev-sc-select" data-sckey="' + escAttr(key) + '" data-scgroup="' + escAttr(gkey) + '" data-sccommon="' + isCommon + '" data-scdefault="' + escAttr(defVal) + '">' + opts + '</select>' +
 				'</div>';
 			}).join('');
-			return '<details class="fdnp-dev-sc-group" data-scgroup="' + escAttr(gkey) + '">' +
-				'<summary><span>' + escapeHtml(group.label || gkey) + '</span></summary>' +
+			return '<details class="fdnp-dev-sc-group" data-scgroup="' + escAttr(gkey) + '"' + (group.common ? ' data-sccommon-group="1"' : '') + '>' +
+				'<summary><span>' + escapeHtml(group.label || gkey) + (group.common ? ' <em class="fdnp-dev-sc-common-tag">commun</em>' : '') + '</span></summary>' +
 				'<div class="fdnp-dev-sc-fields">' + fieldsHtml + '</div>' +
 			'</details>';
 		}).join('');
@@ -3347,7 +3881,8 @@
 				'</div>' +
 				'<div class="fdnp-dev-section">' +
 					'<p class="fdnp-dev-section__title">Couleurs des sections — ' + escapeHtml(contextName) + '</p>' +
-					'<p class="fdnp-dev-section__desc">Chaque couleur référence une variable de la palette : elle reste dynamique quand la palette évolue ou qu’un preset est appliqué. Les sections communes (navigation, menu, pied de page, loader) sont disponibles sur toutes les pages.</p>' +
+					'<p class="fdnp-dev-section__desc">Chaque couleur référence une variable de la palette : elle reste dynamique quand la palette évolue ou qu’un preset est appliqué. Ouvrez un groupe pour régler les fonds, textes, accents, boutons et états de survol.</p>' +
+					'<label class="fdnp-dev-scope"><input type="checkbox" data-scope-global checked><span><strong>Édition globale des parties communes</strong> (navigation, menu, pied de page, loader) sur tout le site.<br><em>Décoché : les parties communes sont modifiées uniquement pour la page « ' + escapeHtml(contextName) + ' ».</em></span></label>' +
 					sectionGroupsHTML +
 				'</div>' +
 				'<div class="fdnp-dev-section">' +
@@ -3432,12 +3967,27 @@
 
 		function applySectionColors() {
 			var css = '';
+			var ctx = data.context || 'default';
 			Object.keys(sectionGroups).forEach(function (gkey) {
 				var group = sectionGroups[gkey];
+				var isCommon = !!group.common;
 				Object.keys(group.fields || {}).forEach(function (fkey) {
 					var field = group.fields[fkey];
 					var key = gkey + '.' + fkey;
-					var value = Object.prototype.hasOwnProperty.call(sectionColors, key) ? sectionColors[key] : (field.default || '');
+					var value = '';
+					if (isCommon) {
+						var overrideKey = ctx + '::' + key;
+						if (Object.prototype.hasOwnProperty.call(sectionColors, overrideKey) && sectionColors[overrideKey] !== '') {
+							value = sectionColors[overrideKey];
+						} else if (Object.prototype.hasOwnProperty.call(sectionColors, key) && sectionColors[key] !== '') {
+							value = sectionColors[key];
+						}
+					} else if (Object.prototype.hasOwnProperty.call(sectionColors, key) && sectionColors[key] !== '') {
+						value = sectionColors[key];
+					}
+					if (!value) {
+						value = field.default || '';
+					}
 					if (!value || !sectionTokens[value]) {
 						return;
 					}
@@ -3531,11 +4081,25 @@
 			});
 		}
 
+		function isGlobalScope() {
+			var scopeEl = panel.querySelector('[data-scope-global]');
+			return !scopeEl || scopeEl.checked;
+		}
+
 		function syncSectionColorsUI() {
+			var global = isGlobalScope();
+			var ctx = data.context || 'default';
 			panel.querySelectorAll('.fdnp-dev-sc-select').forEach(function (select) {
-				var key = select.getAttribute('data-sckey');
+				var baseKey = select.getAttribute('data-sckey');
+				var isCommon = select.getAttribute('data-sccommon') === '1';
 				var defVal = select.getAttribute('data-scdefault') || '';
-				var val = Object.prototype.hasOwnProperty.call(sectionColors, key) ? sectionColors[key] : defVal;
+				var val;
+				if (isCommon && !global) {
+					var storeKey = ctx + '::' + baseKey;
+					val = Object.prototype.hasOwnProperty.call(sectionColors, storeKey) ? sectionColors[storeKey] : '';
+				} else {
+					val = Object.prototype.hasOwnProperty.call(sectionColors, baseKey) ? sectionColors[baseKey] : defVal;
+				}
 				select.value = val;
 				if (select.value !== val) {
 					select.value = '';
@@ -3729,8 +4293,15 @@
 				}
 				return;
 			}
+			if (target.matches && target.matches('[data-scope-global]')) {
+				syncSectionColorsUI();
+				setStatus(target.checked ? 'Édition globale des parties communes sur tout le site.' : 'Parties communes modifiées uniquement pour la page « ' + contextName + ' ».', '');
+				return;
+			}
 			if (target.classList.contains('fdnp-dev-sc-select')) {
-				var scKey = target.getAttribute('data-sckey');
+				var scBase = target.getAttribute('data-sckey');
+				var scCommon = target.getAttribute('data-sccommon') === '1';
+				var scKey = (scCommon && !isGlobalScope()) ? ((data.context || 'default') + '::' + scBase) : scBase;
 				sectionColors[scKey] = target.value;
 				applySectionColors();
 				setStatus('Modifications non enregistrées.', '');
@@ -3911,6 +4482,7 @@
 		initIcon3D();
 		initManifesteWheel();
 		initSearchCoverflow();
+		initLetterSlider();
 
 		// Scroll : natif d’abord, Rolly prend le relais sur l’accueil bureau.
 		initScrollUI();
