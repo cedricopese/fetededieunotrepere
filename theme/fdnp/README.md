@@ -1,6 +1,6 @@
 # FDNP — Fête de Dieu Notre Père
 
-Thème WordPress éditorial et documentaire pour le recueil **Fête de Dieu Notre Père** (version 1.6.0).
+Thème WordPress éditorial et documentaire pour le recueil **Fête de Dieu Notre Père** (version 1.6.1).
 
 ## Parti pris
 
@@ -12,7 +12,7 @@ Thème WordPress éditorial et documentaire pour le recueil **Fête de Dieu Notr
 
 ## Fonctionnalités
 
-- **Accueil** : carte 3D Deus Abba dans un cadre blanc avec zoom prononcé au centre, rayons pointillés/tiretés en rotation horaire lente dont l’inertie suit le déplacement latéral de la souris ; citation et mission avec boutons sur une ligne ; **Manifeste** avec scène épinglée plein écran et roue 3D en anneau : photos 3/4 disposées bout à bout sur la circonférence, inclinées selon leur position, espacement régulier entre elles, perspective 3D et vacillement de la roue sur ses axes au mouvement latéral de la souris, carte de nom animée à distance de la photo, rotation automatique arrêtée à la prise, accélération lente au geste, décélération lente au lancer, verrou jusqu’au tour complet automatique ou par le scroll Rolly ; sur bureau, le rendu original des textes du Manifeste (lettrine, grands titres, deux colonnes) est restauré après la scène ; sur mobile, la roue horizontale reste placée entre les deux paragraphes.
+- **Accueil** : carte 3D Deus Abba dans un cadre blanc avec zoom prononcé au centre, rayons pointillés/tiretés en rotation horaire lente dont l’inertie suit le déplacement latéral de la souris ; citation et mission avec boutons sur une ligne ; **Manifeste** avec scène épinglée plein écran et carrousel en tube vertical 3D : photos 3/4 posées autour d’un cylindre (surface du tube visible dans les espacements), occupant toute la hauteur disponible et entièrement visibles, perspective 3D et vacillement du tube sur ses axes au mouvement latéral de la souris, carte de nom animée à distance de la photo, rotation automatique arrêtée à la prise, accélération lente au geste, décélération lente au lancer, verrou jusqu’au tour complet automatique ou par le scroll Rolly ; sur bureau, le rendu original des textes du Manifeste (lettrine, grands titres, deux colonnes) est restauré après la scène ; sur mobile, la roue horizontale reste placée entre les deux paragraphes.
 - **Loader** : croix chrétienne animée en deux barres (verticale longue, horizontale plus courte et haute), pause de 0,33 s, sortie inversée ; même animation sur le logo de l’en-tête et du pied de page.
 - **Navigation** : barre escamotable au scroll, révélée après 140 px de remontée, aux couleurs du menu ouvert ; menu plein écran fluide avec libellé Menu/Fermer animé. La barre reste masquée pendant tout le verrouillage de la chronologie.
 - **Rolly** sur toutes les pages (bureau, tablette et mobile, lissage plus réactif sur mobile) avec scroll natif lissé et sticky émulé sur bureau ; barre de défilement personnalisée dont la poignée atteint le bas de page.
@@ -28,7 +28,7 @@ Thème WordPress éditorial et documentaire pour le recueil **Fête de Dieu Notr
 
 ## Installation
 
-1. Téléverser `fdnp-theme-1.6.0.zip` dans **Apparence → Thèmes → Ajouter → Téléverser un thème**, puis activer.
+1. Téléverser `fdnp-theme-1.6.1.zip` dans **Apparence → Thèmes → Ajouter → Téléverser un thème**, puis activer.
 
 ## Personnalisation
 

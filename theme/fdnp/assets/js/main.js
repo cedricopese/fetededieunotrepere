@@ -2354,6 +2354,10 @@
 		var spinGroup = new THREE.Group();
 		tiltGroup.add(spinGroup);
 		scene.add(tiltGroup);
+		scene.add(new THREE.AmbientLight(0xffffff, 0.62));
+		var tubeLight = new THREE.DirectionalLight(0xffffff, 0.3);
+		tubeLight.position.set(3, 5, 7);
+		scene.add(tubeLight);
 
 		var cssRoot = getComputedStyle(root);
 		function cssVar(name, fallback) {
@@ -2457,6 +2461,10 @@
 
 		var cardW = 0.92;
 		var cardH = cardW * 4 / 3; // format 3/4
+		var cardGap = 0.05;
+		// Tube vertical : les photos font le tour du cylindre, espacées régulièrement.
+		var R_tube = Math.max(0.5, items.length * (cardW + cardGap) / (Math.PI * 2));
+		var outerR = Math.sqrt(R_tube * R_tube + (cardW * cardW / 4));
 		var geo = new THREE.PlaneGeometry(cardW, cardH);
 		var cards = [];
 		items.forEach(function (person, index) {
@@ -2498,6 +2506,17 @@
 			cards.push({ mesh: mesh, mat: mat, uniforms: uniforms, person: person, base: (index / items.length) * Math.PI * 2 });
 		});
 
+		// Surface du tube (visible dans les interstices entre les photos).
+		var coreGeo = new THREE.CylinderGeometry(R_tube - 0.012, R_tube - 0.012, cardH * 0.985, 72, 1, true);
+		var coreMat = new THREE.MeshStandardMaterial({
+			color: new THREE.Color(cssVar('--paper-2', '#ebe3d4')),
+			roughness: 0.95,
+			metalness: 0.0,
+			side: THREE.DoubleSide
+		});
+		var coreMesh = new THREE.Mesh(coreGeo, coreMat);
+		tiltGroup.add(coreMesh);
+
 		var mobile = !desktopMQ.matches;
 		var theta = 0;
 		var omega = 0;
@@ -2513,13 +2532,12 @@
 		var lastScrollY = window.pageYOffset || 0;
 		var visible = true;
 		var lastTime = window.performance.now();
-		var R_ring = cards.length * (cardH + 0.1) / (Math.PI * 2);
-		var R_horiz = 2.0;
+		var R_horiz = Math.max(0.9, items.length * (cardW + 0.1) / (Math.PI * 2));
 		var tiltTarget = { x: 0, y: 0 };
 		var tiltNow = { x: 0, y: 0 };
 		var tiltVel = { x: 0, y: 0 };
-		var baseTiltX = 0.085;
-		var baseTiltY = -0.06;
+		var baseTiltX = 0.01;
+		var baseTiltY = -0.045;
 		var tmpVec = new THREE.Vector3();
 		var pinState = {
 			active: false,
@@ -2552,18 +2570,19 @@
 
 		function layoutCards() {
 			if (mobile) {
-				spinGroup.rotation.z = 0;
+				spinGroup.rotation.set(0, 0, 0);
 				tiltGroup.rotation.set(0, 0, 0);
+				coreMesh.visible = false;
 				return;
 			}
-			spinGroup.rotation.z = theta;
+			coreMesh.visible = true;
+			spinGroup.rotation.set(0, theta, 0);
 			for (var i = 0; i < cards.length; i++) {
 				var card = cards[i];
 				var a = card.base;
-				// Roue verticale : photos disposées bout à bout sur la circonférence,
-				// inclinées selon leur position (bords supérieur / inférieur face aux voisines).
-				card.mesh.position.set(Math.cos(a) * R_ring, Math.sin(a) * R_ring, 0);
-				card.mesh.rotation.set(0, 0, a);
+				// Photos posées sur le tube : position autour de l'axe vertical, face tournée vers l'extérieur.
+				card.mesh.position.set(Math.sin(a) * R_tube, 0, Math.cos(a) * R_tube);
+				card.mesh.rotation.set(0, a, 0);
 			}
 		}
 
@@ -2578,12 +2597,14 @@
 			var tanV = Math.tan((camera.fov * Math.PI / 180) / 2);
 			if (mobile) {
 				// Roue horizontale mobile : cartes droites, format 3/4.
-				var dv = (cardH / 2) / (tanV * 0.68);
-				camera.position.set(0, 0, Math.max(3.1, dv));
+				var distFront = (cardH / 2) / (tanV * 0.76);
+				camera.position.set(0, 0, distFront + R_horiz * 0.45);
 			} else {
-				var outer = R_ring + cardW / 2;
-				var distH = outer / (tanV * 0.89);
-				var distW = outer / (tanV * Math.max(0.45, camera.aspect) * 0.89);
+				// Tube vertical de photos : occupe toute la hauteur disponible, entièrement visible.
+				// La face avant du tube est à z = R_tube : on compense cette distance à la caméra.
+				var fit = 1.18;
+				var distH = R_tube + (cardH / 2) * fit / tanV;
+				var distW = outerR * fit / (tanV * Math.max(0.45, camera.aspect));
 				camera.position.set(0, 0, Math.max(distH, distW));
 			}
 			camera.lookAt(0, 0, 0);
@@ -2621,8 +2642,8 @@
 			}
 			var nx = clamp((e.clientX - window.innerWidth / 2) / Math.max(320, window.innerWidth / 2), -1, 1);
 			var ny = clamp((e.clientY - window.innerHeight / 2) / Math.max(260, window.innerHeight / 2), -1, 1);
-			tiltTarget.y = nx * 0.25;
-			tiltTarget.x = -ny * 0.17;
+			tiltTarget.y = nx * 0.18;
+			tiltTarget.x = -ny * 0.05;
 		}, { passive: true });
 		doc.addEventListener('mouseleave', function () {
 			tiltTarget.x = 0;
@@ -2718,18 +2739,19 @@
 					}
 				}
 			} else {
-				// Roue verticale 3D : anneau de photos inclinées, perspective et vacillement souris.
+				// Tube vertical 3D : photos enroulées autour du cylindre, perspective et vacillement souris.
+				coreMesh.visible = true;
 				for (var k = 0; k < 2; k++) {
 					var key = k === 0 ? 'x' : 'y';
-					var target = (k === 0 ? 0 : 0) + (k === 0 ? tiltTarget.x : tiltTarget.y);
+					var target = k === 0 ? tiltTarget.x : tiltTarget.y;
 					tiltVel[key] += ((target - tiltNow[key]) * 12 - tiltVel[key] * 6.6) * dt;
 					tiltNow[key] += tiltVel[key] * dt;
 				}
-				tiltNow.x = clamp(tiltNow.x, -0.42, 0.42);
-				tiltNow.y = clamp(tiltNow.y, -0.5, 0.5);
+				tiltNow.x = clamp(tiltNow.x, -0.065, 0.065);
+				tiltNow.y = clamp(tiltNow.y, -0.2, 0.2);
 				tiltGroup.rotation.x = baseTiltX + tiltNow.x;
 				tiltGroup.rotation.y = baseTiltY + tiltNow.y;
-				spinGroup.rotation.z = theta;
+				spinGroup.rotation.set(0, theta, 0);
 				tiltGroup.updateMatrixWorld(true);
 				var minDist = Infinity;
 				var maxDist = -Infinity;
@@ -2751,7 +2773,7 @@
 					cd.mesh.scale.setScalar(1);
 					cd.mesh.renderOrder = Math.round((dists[n].z + 20) * 100);
 					cd.visible = true;
-					// Carte active : celle qui passe à droite, droite et face au lecteur.
+					// Carte active : celle qui fait face au lecteur au centre du tube.
 					var ang = Math.atan2(Math.sin(cd.base + theta), Math.cos(cd.base + theta));
 					var absAng = Math.abs(ang);
 					if (absAng < bestAngleAbs) {

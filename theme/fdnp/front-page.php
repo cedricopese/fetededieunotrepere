@@ -14,15 +14,9 @@ $icon_url = get_template_directory_uri() . '/assets/images/icone-deus-abba.jpg';
 $wheel_slugs = array(
 	'eugenia-ravasio',
 	'marie-du-carmel',
-	'pie-xii',
-	'alexandre-caillot',
-	'emile-guerry',
-	'francois-marie-picaud',
 	'leticia-van-hissenhoven',
+	'francois-marie-picaud',
 	'felipe-arizmendi',
-	'jean-galot',
-	'raniero-cantalamessa',
-	'thomas-petrisko',
 	'michel-corteville',
 );
 $people_by_slug = array();
