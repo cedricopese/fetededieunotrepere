@@ -2222,6 +2222,87 @@
 		var activeIdx = -1;
 		var labelTimer = null;
 
+		// Paramètres 3D réglables dans le DEV (caméra + transformation de l'objet carrousel).
+		var wheel3DKey = 'fdnpWheel3DDebugV1';
+		var wheel3DDefaults = {
+			camFov: 32, camX: 0, camY: 0, camZ: null,
+			camRotX: 0, camRotY: 0, camRotZ: 0,
+			objRotX: 0, objRotY: 0, objRotZ: 0,
+			objPosX: 0, objPosY: 0, objPosZ: 0,
+			objScaleX: 1, objScaleY: 1, objScaleZ: 1
+		};
+		function normalizeWheel3D(src) {
+			var out = {};
+			var obj = src && typeof src === 'object' ? src : {};
+			Object.keys(wheel3DDefaults).forEach(function (key) {
+				if (key === 'camZ') {
+					if (Object.prototype.hasOwnProperty.call(obj, 'camZ')) {
+						if (obj.camZ === null || obj.camZ === '') {
+							out.camZ = null;
+						} else {
+							var z = parseFloat(obj.camZ);
+							out.camZ = isFinite(z) ? z : null;
+						}
+					} else {
+						out.camZ = null;
+					}
+					return;
+				}
+				var val = Object.prototype.hasOwnProperty.call(obj, key) ? parseFloat(obj[key]) : NaN;
+				out[key] = isFinite(val) ? val : wheel3DDefaults[key];
+			});
+			return out;
+		}
+		var wheel3D = normalizeWheel3D(null);
+		if (data && data.canEditPalette) {
+			try {
+				var stored3D = window.localStorage.getItem(wheel3DKey);
+				if (stored3D) {
+					wheel3D = normalizeWheel3D(JSON.parse(stored3D));
+				}
+			} catch (err) {}
+		}
+		var autoCameraZ = 3.45;
+		function round3D(v) {
+			return Math.round((parseFloat(v) || 0) * 1000) / 1000;
+		}
+		function getWheel3DEffective() {
+			var fov = clamp(wheel3D.camFov, 5, 150);
+			var effectiveZ = wheel3D.camZ === null ? autoCameraZ : wheel3D.camZ;
+			return {
+				camera: {
+					fov: round3D(fov),
+					position: { x: round3D(wheel3D.camX), y: round3D(wheel3D.camY), z: round3D(effectiveZ) },
+					rotationDeg: { x: round3D(wheel3D.camRotX), y: round3D(wheel3D.camRotY), z: round3D(wheel3D.camRotZ) }
+				},
+				object: {
+					position: { x: round3D(wheel3D.objPosX), y: round3D(wheel3D.objPosY), z: round3D(wheel3D.objPosZ) },
+					rotationDeg: { x: round3D(wheel3D.objRotX), y: round3D(wheel3D.objRotY), z: round3D(wheel3D.objRotZ) },
+					scale: { x: round3D(wheel3D.objScaleX), y: round3D(wheel3D.objScaleY), z: round3D(wheel3D.objScaleZ) }
+				},
+				meta: {
+					viewport: (window.innerWidth || 0) + 'x' + (window.innerHeight || 0),
+					mode: desktopMQ.matches ? 'desktop' : 'mobile',
+					cameraZMode: wheel3D.camZ === null ? 'auto' : 'fixed',
+					source: 'FDNP DEV — Carrousel 3D'
+				}
+			};
+		}
+		function exposeWheel3DDebug() {
+			window.fdnpWheelDebug = {
+				getEffective: getWheel3DEffective,
+				getControls: function () { return JSON.parse(JSON.stringify(wheel3D)); },
+				getAutoCameraZ: function () { return autoCameraZ; }
+			};
+		}
+		function notifyWheel3DAuto() {
+			try {
+				window.dispatchEvent(new CustomEvent('fdnp:wheel-debug-auto', {
+					detail: { autoCameraZ: autoCameraZ, effective: getWheel3DEffective() }
+				}));
+			} catch (err) {}
+		}
+
 		function buildFallback() {
 			var fb = doc.createElement('div');
 			fb.className = 'manifeste-wheel__fallback';
@@ -2343,6 +2424,7 @@
 			buildFallback();
 			switchLabel(0, true);
 			if (pinEl) { pinEl.style.height = 'auto'; }
+			exposeWheel3DDebug();
 			return;
 		}
 
@@ -2351,10 +2433,12 @@
 
 		var scene = new THREE.Scene();
 		var camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+		var objectGroup = new THREE.Group();
 		var tiltGroup = new THREE.Group();
 		var spinGroup = new THREE.Group();
 		tiltGroup.add(spinGroup);
-		scene.add(tiltGroup);
+		objectGroup.add(tiltGroup);
+		scene.add(objectGroup);
 
 		var cssRoot = getComputedStyle(root);
 		function cssVar(name, fallback) {
@@ -2560,6 +2644,9 @@
 			if (mobile) {
 				spinGroup.rotation.set(0, 0, 0);
 				tiltGroup.rotation.set(0, 0, 0);
+				objectGroup.position.set(0, 0, 0);
+				objectGroup.rotation.set(0, 0, 0);
+				objectGroup.scale.set(1, 1, 1);
 				return;
 			}
 			spinGroup.rotation.set(0, theta + spinOffset, 0);
@@ -2572,6 +2659,30 @@
 			}
 		}
 
+		function getAutoCameraZ(fovDeg) {
+			var tanV = Math.tan((fovDeg * Math.PI / 180) / 2);
+			var fit = 1.18;
+			var distH = R_tube + (cardH / 2) * fit / tanV;
+			var distW = outerR * fit / (tanV * Math.max(0.45, camera.aspect));
+			return Math.max(distH, distW);
+		}
+		function applyDebugCamera() {
+			if (mobile) {
+				return;
+			}
+			var fov = clamp(wheel3D.camFov, 5, 150);
+			camera.fov = fov;
+			autoCameraZ = getAutoCameraZ(fov);
+			var cz = wheel3D.camZ === null ? autoCameraZ : wheel3D.camZ;
+			camera.position.set(wheel3D.camX, wheel3D.camY, cz);
+			camera.rotation.set(
+				wheel3D.camRotX * Math.PI / 180,
+				wheel3D.camRotY * Math.PI / 180,
+				wheel3D.camRotZ * Math.PI / 180
+			);
+			camera.updateProjectionMatrix();
+			notifyWheel3DAuto();
+		}
 		function resize() {
 			var w = Math.max(1, stage.clientWidth);
 			var h = Math.max(1, stage.clientHeight);
@@ -2579,21 +2690,19 @@
 			mobile = !desktopMQ.matches;
 			renderer.setSize(w, h, false);
 			camera.aspect = w / h;
-			camera.updateProjectionMatrix();
-			var tanV = Math.tan((camera.fov * Math.PI / 180) / 2);
 			if (mobile) {
 				// Roue horizontale mobile : cartes droites, format 3/4.
-				var distFront = (cardH / 2) / (tanV * 0.76);
+				camera.fov = 32;
+				camera.updateProjectionMatrix();
+				var tanVMob = Math.tan((32 * Math.PI / 180) / 2);
+				var distFront = (cardH / 2) / (tanVMob * 0.76);
 				camera.position.set(0, 0, distFront + R_horiz * 0.45);
+				camera.rotation.set(0, 0, 0);
+				camera.lookAt(0, 0, 0);
 			} else {
-				// Tube vertical de photos : occupe toute la hauteur disponible, entièrement visible.
-				// La face avant du tube est à z = R_tube : on compense cette distance à la caméra.
-				var fit = 1.18;
-				var distH = R_tube + (cardH / 2) * fit / tanV;
-				var distW = outerR * fit / (tanV * Math.max(0.45, camera.aspect));
-				camera.position.set(0, 0, Math.max(distH, distW));
+				// Caméra pilotée par les réglages DEV (valeurs par défaut = cadrage plein cadre).
+				applyDebugCamera();
 			}
-			camera.lookAt(0, 0, 0);
 			layoutCards();
 		}
 		if (!desktopMQ.matches) {
@@ -2634,6 +2743,15 @@
 		doc.addEventListener('mouseleave', function () {
 			tiltTarget.x = 0;
 			tiltTarget.y = 0;
+		});
+		window.addEventListener('fdnp:wheel-debug', function (e) {
+			if (!e || !e.detail) {
+				return;
+			}
+			wheel3D = normalizeWheel3D(e.detail);
+			if (!mobile) {
+				applyDebugCamera();
+			}
 		});
 
 		function updateLabelFor(idx, immediate) {
@@ -2725,7 +2843,14 @@
 					}
 				}
 			} else {
-				// Carrousel 3D sans tube : photos tournées vers l'extérieur, perspective et vacillement souris.
+				// Carrousel 3D sans tube : transformation objet réglable (DEV) + perspective et vacillement souris.
+				objectGroup.position.set(wheel3D.objPosX, wheel3D.objPosY, wheel3D.objPosZ);
+				objectGroup.rotation.set(
+					wheel3D.objRotX * Math.PI / 180,
+					wheel3D.objRotY * Math.PI / 180,
+					wheel3D.objRotZ * Math.PI / 180
+				);
+				objectGroup.scale.set(wheel3D.objScaleX, wheel3D.objScaleY, wheel3D.objScaleZ);
 				for (var k = 0; k < 2; k++) {
 					var key = k === 0 ? 'x' : 'y';
 					var target = k === 0 ? tiltTarget.x : tiltTarget.y;
@@ -2920,6 +3045,8 @@
 		activeIdx = -1;
 		updateWheel(0);
 		renderer.render(scene, camera);
+		exposeWheel3DDebug();
+		notifyWheel3DAuto();
 		window.requestAnimationFrame(tick);
 	}
 
@@ -4138,6 +4265,96 @@
 			'</details>';
 		}).join('');
 
+		// --- Section DEV : paramètres caméra & objet du carrousel 3D (Manifeste) ---
+		var hasWheel = !!doc.querySelector('[data-manifeste-wheel]');
+		var wheelDebugKey = 'fdnpWheel3DDebugV1';
+		var wheelDebugDefaults = {
+			camFov: 32, camX: 0, camY: 0, camZ: null,
+			camRotX: 0, camRotY: 0, camRotZ: 0,
+			objRotX: 0, objRotY: 0, objRotZ: 0,
+			objPosX: 0, objPosY: 0, objPosZ: 0,
+			objScaleX: 1, objScaleY: 1, objScaleZ: 1
+		};
+		function wheelRound3D(v) {
+			return Math.round((parseFloat(v) || 0) * 1000) / 1000;
+		}
+		function wheelNormalize3D(src) {
+			var out = {};
+			var obj = src && typeof src === 'object' ? src : {};
+			Object.keys(wheelDebugDefaults).forEach(function (key) {
+				if (key === 'camZ') {
+					if (Object.prototype.hasOwnProperty.call(obj, 'camZ')) {
+						if (obj.camZ === null || obj.camZ === '') {
+							out.camZ = null;
+						} else {
+							var z = parseFloat(obj.camZ);
+							out.camZ = isFinite(z) ? z : null;
+						}
+					} else {
+						out.camZ = null;
+					}
+					return;
+				}
+				var val = Object.prototype.hasOwnProperty.call(obj, key) ? parseFloat(obj[key]) : NaN;
+				out[key] = isFinite(val) ? val : wheelDebugDefaults[key];
+			});
+			return out;
+		}
+		var wheelDebug = wheelNormalize3D(null);
+		try {
+			var storedWheelDebug = window.localStorage.getItem(wheelDebugKey);
+			if (storedWheelDebug) {
+				wheelDebug = wheelNormalize3D(JSON.parse(storedWheelDebug));
+			}
+		} catch (err) {}
+		var wheelDebugRows = [
+			{ group: 'camera', key: 'camFov', label: 'Champ de vision (FOV)', min: 10, max: 100, step: 0.5, unit: '°' },
+			{ group: 'camera', key: 'camX', label: 'Position X', min: -20, max: 20, step: 0.01, unit: '' },
+			{ group: 'camera', key: 'camY', label: 'Position Y', min: -20, max: 20, step: 0.01, unit: '' },
+			{ group: 'camera', key: 'camZ', label: 'Position Z (auto si vide)', min: -5, max: 30, step: 0.01, unit: '', allowEmpty: true },
+			{ group: 'camera', key: 'camRotX', label: 'Rotation X', min: -180, max: 180, step: 0.5, unit: '°' },
+			{ group: 'camera', key: 'camRotY', label: 'Rotation Y', min: -180, max: 180, step: 0.5, unit: '°' },
+			{ group: 'camera', key: 'camRotZ', label: 'Rotation Z', min: -180, max: 180, step: 0.5, unit: '°' },
+			{ group: 'object', key: 'objPosX', label: 'Position X', min: -6, max: 6, step: 0.01, unit: '' },
+			{ group: 'object', key: 'objPosY', label: 'Position Y', min: -6, max: 6, step: 0.01, unit: '' },
+			{ group: 'object', key: 'objPosZ', label: 'Position Z', min: -6, max: 6, step: 0.01, unit: '' },
+			{ group: 'object', key: 'objRotX', label: 'Rotation X', min: -180, max: 180, step: 0.5, unit: '°' },
+			{ group: 'object', key: 'objRotY', label: 'Rotation Y', min: -180, max: 180, step: 0.5, unit: '°' },
+			{ group: 'object', key: 'objRotZ', label: 'Rotation Z', min: -180, max: 180, step: 0.5, unit: '°' },
+			{ group: 'object', key: 'objScaleX', label: 'Échelle X', min: 0.1, max: 3, step: 0.01, unit: '×' },
+			{ group: 'object', key: 'objScaleY', label: 'Échelle Y', min: 0.1, max: 3, step: 0.01, unit: '×' },
+			{ group: 'object', key: 'objScaleZ', label: 'Échelle Z', min: 0.1, max: 3, step: 0.01, unit: '×' }
+		];
+		function wheelRowHTML(row) {
+			return '<div class="fdnp-dev-wheel__row" data-wheel-row="' + escAttr(row.key) + '">' +
+				'<label>' + escapeHtml(row.label) + '</label>' +
+				'<input type="range" data-wheel-range="' + escAttr(row.key) + '" min="' + row.min + '" max="' + row.max + '" step="' + row.step + '" aria-label="' + escAttr(row.label) + '">' +
+				'<span class="fdnp-dev-wheel__numwrap"><input type="number" class="fdnp-dev-wheel__num" data-wheel-num="' + escAttr(row.key) + '" min="' + row.min + '" max="' + row.max + '" step="' + row.step + '" inputmode="decimal"' + (row.allowEmpty ? ' placeholder="Auto"' : '') + ' aria-label="' + escAttr(row.label) + '"><i>' + escapeHtml(row.unit) + '</i></span>' +
+			'</div>';
+		}
+		var wheelCameraHTML = wheelDebugRows.filter(function (r) { return r.group === 'camera'; }).map(wheelRowHTML).join('');
+		var wheelObjectHTML = wheelDebugRows.filter(function (r) { return r.group === 'object'; }).map(wheelRowHTML).join('');
+		var wheelSectionHTML = hasWheel ? (
+			'<div class="fdnp-dev-section fdnp-dev-wheel" data-wheel-section>' +
+				'<p class="fdnp-dev-section__title">Carrousel 3D — caméra &amp; objet</p>' +
+				'<p class="fdnp-dev-section__desc">Réglages en direct de la caméra et de la rotation, position et échelle de l’objet carrousel (Manifeste bureau). Le champ Position Z vide utilise le cadrage automatique.</p>' +
+				'<details class="fdnp-dev-wheel__group" open>' +
+					'<summary>Caméra</summary>' +
+					'<div class="fdnp-dev-wheel__rows">' + wheelCameraHTML + '</div>' +
+					'<p class="fdnp-dev-wheel__auto"><span data-wheel-autoz>Z auto : —</span><button type="button" class="fdnp-dev-mini" data-wheel-camz-auto>Revenir en auto</button></p>' +
+				'</details>' +
+				'<details class="fdnp-dev-wheel__group" open>' +
+					'<summary>Objet carrousel — rotation, position, échelle</summary>' +
+					'<div class="fdnp-dev-wheel__rows">' + wheelObjectHTML + '</div>' +
+				'</details>' +
+				'<div class="fdnp-dev-wheel__copy">' +
+					'<button type="button" class="fdnp-dev-btn fdnp-dev-btn--small" data-wheel-copy>Copier les paramètres</button>' +
+					'<span class="fdnp-dev-wheel__copystatus" data-wheel-copystatus role="status" aria-live="polite"></span>' +
+				'</div>' +
+				'<textarea class="fdnp-dev-wheel__output" data-wheel-output readonly rows="5" hidden aria-label="Paramètres du carrousel 3D"></textarea>' +
+			'</div>'
+		) : '';
+
 		panel.innerHTML =
 			'<div class="fdnp-dev-panel__head">' +
 				'<p class="fdnp-dev-panel__title">Réglages FDNP — presets, couleurs &amp; typographie</p>' +
@@ -4153,6 +4370,7 @@
 					'</div>' +
 					'<ul class="fdnp-dev-preset-list" data-preset-list></ul>' +
 				'</div>' +
+				wheelSectionHTML +
 				'<div class="fdnp-dev-section">' +
 					'<p class="fdnp-dev-section__title">Couleurs de la palette</p>' +
 					'<p class="fdnp-dev-section__desc">Curseurs en pourcentage ou saisie directe du pourcentage / code hexadécimal.</p>' +
@@ -4186,6 +4404,164 @@
 		var resetBtn = panel.querySelector('[data-reset]');
 		var presetNameInput = panel.querySelector('.fdnp-dev-preset-name');
 		var presetList = panel.querySelector('[data-preset-list]');
+
+		// --- Pilotage du carrousel 3D (caméra + objet) ---
+		function getWheelEffective() {
+			if (window.fdnpWheelDebug && typeof window.fdnpWheelDebug.getEffective === 'function') {
+				return window.fdnpWheelDebug.getEffective();
+			}
+			var autoZ = 3.45;
+			return {
+				camera: {
+					fov: wheelRound3D(clamp(wheelDebug.camFov, 5, 150)),
+					position: { x: wheelRound3D(wheelDebug.camX), y: wheelRound3D(wheelDebug.camY), z: wheelRound3D(wheelDebug.camZ === null ? autoZ : wheelDebug.camZ) },
+					rotationDeg: { x: wheelRound3D(wheelDebug.camRotX), y: wheelRound3D(wheelDebug.camRotY), z: wheelRound3D(wheelDebug.camRotZ) }
+				},
+				object: {
+					position: { x: wheelRound3D(wheelDebug.objPosX), y: wheelRound3D(wheelDebug.objPosY), z: wheelRound3D(wheelDebug.objPosZ) },
+					rotationDeg: { x: wheelRound3D(wheelDebug.objRotX), y: wheelRound3D(wheelDebug.objRotY), z: wheelRound3D(wheelDebug.objRotZ) },
+					scale: { x: wheelRound3D(wheelDebug.objScaleX), y: wheelRound3D(wheelDebug.objScaleY), z: wheelRound3D(wheelDebug.objScaleZ) }
+				},
+				meta: {
+					viewport: (window.innerWidth || 0) + 'x' + (window.innerHeight || 0),
+					mode: desktopMQ_ ? (desktopMQ_.matches ? 'desktop' : 'mobile') : 'desktop',
+					cameraZMode: wheelDebug.camZ === null ? 'auto' : 'fixed',
+					source: 'FDNP DEV — Carrousel 3D'
+				}
+			};
+		}
+		var desktopMQ_ = window.matchMedia ? window.matchMedia('(min-width: 1121px)') : null;
+		var wheelSection = panel.querySelector('[data-wheel-section]');
+		function syncWheelDebugUI() {
+			if (!wheelSection) {
+				return;
+			}
+			var effective = getWheelEffective();
+			var autoZ = (window.fdnpWheelDebug && typeof window.fdnpWheelDebug.getAutoCameraZ === 'function') ? window.fdnpWheelDebug.getAutoCameraZ() : 3.45;
+			var autoEl = wheelSection.querySelector('[data-wheel-autoz]');
+			if (autoEl) {
+				autoEl.textContent = 'Z auto : ' + wheelRound3D(autoZ) + (wheelDebug.camZ === null ? ' (utilisé)' : '');
+			}
+			wheelDebugRows.forEach(function (row) {
+				var range = wheelSection.querySelector('[data-wheel-range="' + row.key + '"]');
+				var num = wheelSection.querySelector('[data-wheel-num="' + row.key + '"]');
+				var val = row.key === 'camZ' ? (wheelDebug.camZ === null ? effective.camera.position.z : wheelDebug.camZ) : wheelDebug[row.key];
+				if (range) {
+					range.value = String(wheelRound3D(val));
+				}
+				if (num) {
+					if (row.key === 'camZ' && wheelDebug.camZ === null) {
+						num.value = '';
+					} else if (doc.activeElement !== num) {
+						num.value = String(wheelRound3D(val));
+					}
+				}
+			});
+		}
+		function pushWheelDebug() {
+			try {
+				window.localStorage.setItem(wheelDebugKey, JSON.stringify(wheelDebug));
+			} catch (err) {}
+			syncWheelDebugUI();
+			try {
+				window.dispatchEvent(new CustomEvent('fdnp:wheel-debug', { detail: JSON.parse(JSON.stringify(wheelDebug)) }));
+			} catch (err) {}
+		}
+		function copyTextFallback(text) {
+			var ta = doc.createElement('textarea');
+			ta.value = text;
+			ta.setAttribute('readonly', '');
+			ta.style.position = 'fixed';
+			ta.style.left = '-9999px';
+			doc.body.appendChild(ta);
+			ta.select();
+			var ok = false;
+			try { ok = doc.execCommand('copy'); } catch (err) {}
+			ta.remove();
+			return ok;
+		}
+		if (wheelSection) {
+			wheelSection.addEventListener('input', function (e) {
+				var target = e.target;
+				if (!target || !target.matches || !target.matches('[data-wheel-range]')) {
+					return;
+				}
+				var key = target.getAttribute('data-wheel-range');
+				var val = parseFloat(target.value);
+				if (!isFinite(val)) {
+					return;
+				}
+				wheelDebug[key] = val;
+				var num = wheelSection.querySelector('[data-wheel-num="' + key + '"]');
+				if (num) {
+					num.value = String(wheelRound3D(val));
+				}
+				pushWheelDebug();
+			});
+			wheelSection.addEventListener('change', function (e) {
+				var target = e.target;
+				if (!target || !target.matches || !target.matches('[data-wheel-num]')) {
+					return;
+				}
+				var key = target.getAttribute('data-wheel-num');
+				var raw = String(target.value || '').trim().replace(',', '.');
+				if (key === 'camZ' && raw === '') {
+					wheelDebug.camZ = null;
+					pushWheelDebug();
+					return;
+				}
+				var val = parseFloat(raw);
+				if (!isFinite(val)) {
+					syncWheelDebugUI();
+					return;
+				}
+				wheelDebug[key] = val;
+				pushWheelDebug();
+			});
+			var autoBtn = wheelSection.querySelector('[data-wheel-camz-auto]');
+			if (autoBtn) {
+				autoBtn.addEventListener('click', function () {
+					wheelDebug.camZ = null;
+					pushWheelDebug();
+				});
+			}
+			var copyBtn = wheelSection.querySelector('[data-wheel-copy]');
+			var copyStatus = wheelSection.querySelector('[data-wheel-copystatus]');
+			var copyOutput = wheelSection.querySelector('[data-wheel-output]');
+			if (copyBtn) {
+				copyBtn.addEventListener('click', function () {
+					var text = JSON.stringify(getWheelEffective(), null, 2);
+					function done(ok) {
+						if (copyOutput) {
+							copyOutput.value = text;
+							copyOutput.hidden = ok;
+							if (!ok) {
+								copyOutput.focus();
+								try { copyOutput.select(); } catch (err) {}
+							}
+						}
+						if (copyStatus) {
+							copyStatus.textContent = ok ? 'Paramètres copiés !' : 'Copie impossible — texte sélectionné ci-dessous, faites Ctrl+C.';
+						}
+						setStatus(ok ? 'Paramètres du carrousel 3D copiés dans le presse-papiers.' : 'Copie automatique impossible : texte affiché ci-dessous à copier manuellement.', ok ? 'ok' : 'error');
+						if (ok) {
+							setTimeout(function () {
+								if (copyStatus) { copyStatus.textContent = ''; }
+							}, 3200);
+						}
+					}
+					if (navigator.clipboard && navigator.clipboard.writeText) {
+						navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(copyTextFallback(text)); });
+					} else {
+						done(copyTextFallback(text));
+					}
+				});
+			}
+			window.addEventListener('fdnp:wheel-debug-auto', function () {
+				syncWheelDebugUI();
+			});
+			syncWheelDebugUI();
+		}
 
 		function setStatus(text, kind) {
 			if (!statusEl) {
@@ -4706,9 +5082,11 @@
 			state = clonePalette(defaults);
 			typo = cloneTypoState(typoDefaults);
 			sectionColors = normalizeSectionColors({});
+			wheelDebug = wheelNormalize3D(null);
 			syncPaletteUI();
 			syncTypographyUI();
 			syncSectionColorsUI();
+			pushWheelDebug();
 			setStatus('Valeurs par défaut prêtes. Cliquez sur Enregistrer pour les appliquer.', '');
 		});
 
