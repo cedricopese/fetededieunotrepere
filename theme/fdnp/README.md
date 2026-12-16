@@ -1,6 +1,6 @@
 # FDNP — Fête de Dieu Notre Père
 
-Thème WordPress éditorial et documentaire pour le recueil **Fête de Dieu Notre Père** (version 1.6.9).
+Thème WordPress éditorial et documentaire pour le recueil **Fête de Dieu Notre Père** (version 1.6.10).
 
 ## Parti pris
 
@@ -28,7 +28,7 @@ Thème WordPress éditorial et documentaire pour le recueil **Fête de Dieu Notr
 
 ## Installation
 
-1. Téléverser `fdnp-theme-1.6.9.zip` dans **Apparence → Thèmes → Ajouter → Téléverser un thème**, puis activer.
+1. Téléverser `fdnp-theme-1.6.10.zip` dans **Apparence → Thèmes → Ajouter → Téléverser un thème**, puis activer.
 
 ## Personnalisation
 

@@ -77,7 +77,7 @@ $fdnp_share_text = rawurlencode( 'Fête de Dieu Notre Père — recueil de lettr
 	</div>
 
 	<div class="site-foot__bottom">
-		<p>© <?php echo esc_html( gmdate( 'Y' ) ); ?> Fête de Dieu Notre Père — Réalisation agence <a href="https://attractives.fr" target="_blank" rel="noopener">Attractives</a></p>
+		<p>© <?php echo esc_html( gmdate( 'Y' ) ); ?> Fête de Dieu Notre Père — Réalisation agence <a class="site-foot__credit-link" href="https://attractives.fr" target="_blank" rel="noopener">Attractives</a></p>
 		<p class="site-foot__legal"><a href="<?php echo esc_url( fdnp_page_url( 'faq' ) ); ?>">Questions fréquentes</a> <span>·</span> <a href="<?php echo esc_url( fdnp_page_url( 'contact' ) ); ?>">Contact</a> <span>·</span> <a href="<?php echo esc_url( fdnp_page_url( 'mentions-legales' ) ); ?>">Mentions légales</a> <span>·</span> <a href="<?php echo esc_url( fdnp_page_url( 'politique-de-confidentialite' ) ); ?>">Politique de confidentialité</a></p>
 	</div>
 </footer>

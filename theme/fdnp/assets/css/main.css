@@ -8456,3 +8456,7 @@ body.menu-open .letter-arrows {
    AJUSTEMENTS 1.6.8 — masquage des flèches < > des sections de lettres
    ========================================================================== */
 .letter-arrows { display: none !important; }
+/* --- 1.6.10 : lien Attractives du pied de page en jaune --- */
+.site-foot__bottom a.site-foot__credit-link,
+.site-foot__bottom a.site-foot__credit-link:hover,
+.site-foot__bottom a.site-foot__credit-link:focus-visible { color: var(--saffron) !important; }
