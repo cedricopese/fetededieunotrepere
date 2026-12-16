@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'FDNP_VERSION', '1.6.7' );
+define( 'FDNP_VERSION', '1.6.8' );
 
 require_once get_template_directory() . '/inc/setup.php';
 require_once get_template_directory() . '/inc/features.php';
@@ -85,17 +85,18 @@ function fdnp_enqueue_assets() {
 	foreach ( $palette_defaults as $key => $hex ) {
 		$palette_labels[ $key ] = fdnp_palette_label( $key );
 	}
+	$fdnp_can_dev = current_user_can( 'edit_theme_options' ) && ! fdnp_dev_is_hidden();
 	$fdnp_data = array(
 		'homeUrl'     => esc_url_raw( home_url( '/' ) ),
 		'isFront'     => is_front_page(),
 		'ajaxUrl'     => esc_url_raw( admin_url( 'admin-ajax.php' ) ),
-		'canEditPalette' => current_user_can( 'edit_theme_options' ),
+		'canEditPalette' => $fdnp_can_dev,
 	);
 	if ( is_singular( 'post' ) ) {
 		$fdnp_data['letterNav']      = fdnp_letter_nav_meta( get_queried_object_id() );
 		$fdnp_data['letterEndpoint'] = esc_url_raw( rest_url( 'fdnp/v1/letter/' ) );
 	}
-	if ( current_user_can( 'edit_theme_options' ) ) {
+	if ( $fdnp_can_dev ) {
 		$fdnp_data = array_merge(
 			$fdnp_data,
 			array(

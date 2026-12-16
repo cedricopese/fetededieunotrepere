@@ -8452,3 +8452,7 @@ body.menu-open .letter-arrows {
 	.contact-form .btn { width: 100%; min-width: 0; }
 	.contact__card { padding: 22px 20px; }
 }
+/* ==========================================================================
+   AJUSTEMENTS 1.6.8 — masquage des flèches < > des sections de lettres
+   ========================================================================== */
+.letter-arrows { display: none !important; }

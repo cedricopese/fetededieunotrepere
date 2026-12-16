@@ -32,6 +32,16 @@ function fdnp_maintenance_is_enabled() {
 }
 
 /**
+ * Les réglages DEV sont-ils masqués sur le site public ?
+ * Option « Masquer les réglages DEV » dans Réglages → FDNP.
+ *
+ * @return bool
+ */
+function fdnp_dev_is_hidden() {
+	return '1' === (string) get_option( 'fdnp_hide_dev', '0' );
+}
+
+/**
  * Intercepte les visiteurs non administrateurs quand le mode maintenance est actif.
  */
 function fdnp_maintenance_gate() {
@@ -69,6 +79,17 @@ function fdnp_register_settings() {
 			'default'           => '1',
 		)
 	);
+	register_setting(
+		'fdnp_settings',
+		'fdnp_hide_dev',
+		array(
+			'type'              => 'string',
+			'sanitize_callback' => function ( $value ) {
+				return empty( $value ) ? '0' : '1';
+			},
+			'default'           => '0',
+		)
+	);
 }
 add_action( 'admin_init', 'fdnp_register_settings' );
 
@@ -88,6 +109,7 @@ function fdnp_render_settings_page() {
 		return;
 	}
 	$enabled   = fdnp_maintenance_is_enabled();
+	$hide_dev  = fdnp_dev_is_hidden();
 	$palette   = fdnp_get_palette();
 	$defaults  = fdnp_default_palette();
 	$is_custom = $palette !== $defaults;
@@ -97,7 +119,7 @@ function fdnp_render_settings_page() {
 		<h1>FDNP — Réglages du thème</h1>
 		<?php settings_errors(); ?>
 
-		<h2 class="title">Mode maintenance</h2>
+		<h2 class="title">Site public et réglages DEV</h2>
 		<form method="post" action="options.php">
 			<?php settings_fields( 'fdnp_settings' ); ?>
 			<table class="form-table" role="presentation">
@@ -118,13 +140,33 @@ function fdnp_render_settings_page() {
 						</p>
 					</td>
 				</tr>
+				<tr>
+					<th scope="row">Réglages DEV</th>
+					<td>
+						<label for="fdnp_hide_dev">
+							<input type="checkbox" id="fdnp_hide_dev" name="fdnp_hide_dev" value="1" <?php checked( $hide_dev ); ?>>
+							Masquer les réglages DEV sur le site public
+						</label>
+						<p class="description">
+							Lorsque cette option est cochée, le bouton <strong>DEV · Réglages</strong> et le panneau de réglages en direct (palette, typographie, couleurs des sections, carrousel 3D) ne sont plus affichés sur le site public, même pour les administrateurs. Les réglages enregistrés restent actifs.
+							<?php if ( $hide_dev ) : ?>
+								<br><strong>État actuel : les réglages DEV sont masqués.</strong>
+							<?php else : ?>
+								<br><strong>État actuel : les réglages DEV sont visibles pour les administrateurs.</strong>
+							<?php endif; ?>
+						</p>
+					</td>
+				</tr>
 			</table>
 			<?php submit_button( 'Enregistrer les réglages' ); ?>
 		</form>
 
 		<h2 class="title" style="margin-top:2.4em;">Palette de couleurs</h2>
+		<?php if ( $hide_dev ) : ?>
+			<p><strong>Les réglages DEV sont actuellement masqués sur le site public.</strong> Décochez l’option « Masquer les réglages DEV » ci-dessus et enregistrez pour réafficher le bouton DEV.</p>
+		<?php endif; ?>
 		<p>
-			La palette se modifie en direct sur le site : une fois connecté en administrateur, cliquez sur le bouton <strong>DEV · Palette</strong> placé en bas à droite de chaque page publique, réglez les couleurs puis cliquez sur <strong>Enregistrer</strong>.
+			La palette se modifie en direct sur le site : une fois connecté en administrateur, cliquez sur le bouton <strong>DEV · Réglages</strong> placé en bas à droite de chaque page publique, réglez les couleurs puis cliquez sur <strong>Enregistrer</strong>.
 		</p>
 		<p>
 			État actuel : <strong><?php echo $is_custom ? 'palette personnalisée enregistrée' : 'palette d’origine'; ?></strong>.

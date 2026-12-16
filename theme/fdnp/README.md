@@ -1,6 +1,6 @@
 # FDNP — Fête de Dieu Notre Père
 
-Thème WordPress éditorial et documentaire pour le recueil **Fête de Dieu Notre Père** (version 1.6.7).
+Thème WordPress éditorial et documentaire pour le recueil **Fête de Dieu Notre Père** (version 1.6.8).
 
 ## Parti pris
 
@@ -28,7 +28,7 @@ Thème WordPress éditorial et documentaire pour le recueil **Fête de Dieu Notr
 
 ## Installation
 
-1. Téléverser `fdnp-theme-1.6.7.zip` dans **Apparence → Thèmes → Ajouter → Téléverser un thème**, puis activer.
+1. Téléverser `fdnp-theme-1.6.8.zip` dans **Apparence → Thèmes → Ajouter → Téléverser un thème**, puis activer.
 
 ## Personnalisation
 
@@ -47,3 +47,9 @@ Thème WordPress éditorial et documentaire pour le recueil **Fête de Dieu Notr
 - Traitement via `admin-post.php` (action `fdnp_contact`) : validation, nonce, limitation simple (20 s par IP) et envoi par e-mail vers `contact@fetededieunotrepere.fr` (Reply-To de l’expéditeur).
 - Page `contact` et entrée de menu créées automatiquement (version de contenu 6), liens dans le pied de page et la note de la FAQ, politique de confidentialité mise à jour.
 - Réglages DEV de couleurs « Contact — En-tête » et « Contact — Formulaire ».
+
+## Options du thème (Réglages → FDNP)
+
+- **Mode maintenance** : page d’attente publique (HTTP 503) hors thème ; les administrateurs connectés voient le site normalement.
+- **Masquer les réglages DEV** : masque le bouton « DEV · Réglages » et le panneau de réglages en direct sur le site public, même pour les administrateurs (les réglages enregistrés restent actifs). Décochable à tout moment.
+- **Flèches < > des sections de lettres** : masquées sur les pages lettres (navigation clavier et glisser conservés).
