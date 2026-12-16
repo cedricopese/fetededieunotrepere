@@ -2225,17 +2225,17 @@
 		// Paramètres 3D réglables dans le DEV (caméra + transformation de l'objet carrousel).
 		var wheel3DKey = 'fdnpWheel3DDebugV1';
 		var wheel3DDefaults = {
-			camFov: 32, camX: 0, camY: 0, camZ: null,
-			camRotX: 0, camRotY: 0, camRotZ: 0,
-			objRotX: 0, objRotY: 0, objRotZ: 0,
-			objPosX: 0, objPosY: 0, objPosZ: 0,
+			camFov: 24.5, camX: 2.05, camY: -0.11, camZ: 8.05,
+			camRotX: 16.5, camRotY: 14.5, camRotZ: 0,
+			objRotX: -5, objRotY: 16.5, objRotZ: -65,
+			objPosX: -0.23, objPosY: 1.59, objPosZ: 1.2,
 			objScaleX: 1, objScaleY: 1, objScaleZ: 1,
-			photoPosX: 0, photoPosY: 0, photoPosZ: 0,
-			photoRotX: 0, photoRotY: 0, photoRotZ: 0,
+			photoPosX: 0, photoPosY: 0, photoPosZ: 0.03,
+			photoRotX: 0, photoRotY: 0, photoRotZ: 90,
 			photoScaleX: 1, photoScaleY: 1, photoScaleZ: 1,
-			layout: 'ring', radius: 1.7, dof: 50,
-			ribbonTwist: 60, ribbonCurve: 0.45, turns: 1.5, layoutHeight: 1.4,
-			nameX: 50, nameY: 93
+			layout: 'ring', radius: 2.14, dof: 0,
+			ribbonTwist: -35, ribbonCurve: 0.75, turns: 0.5, layoutHeight: 0,
+			nameX: 77.5, nameY: 38.5
 		};
 		function normalizeWheel3D(src) {
 			var out = {};
@@ -2252,10 +2252,10 @@
 							out.camZ = null;
 						} else {
 							var z = parseFloat(obj.camZ);
-							out.camZ = isFinite(z) ? z : null;
+							out.camZ = isFinite(z) ? z : wheel3DDefaults.camZ;
 						}
 					} else {
-						out.camZ = null;
+						out.camZ = wheel3DDefaults.camZ;
 					}
 					return;
 				}
@@ -2285,6 +2285,7 @@
 			wrap.style.setProperty('--wheel-name-y', y.toFixed(1) + 'px');
 		}
 		applyNameCardPosition();
+		var WHEEL_REF_ASPECT = 1152 / 1323; // colonne carrousel du viewport de référence 2560x1323 (45 % de 2560)
 		var autoCameraZ = 3.45;
 		function round3D(v) {
 			return Math.round((parseFloat(v) || 0) * 1000) / 1000;
@@ -2715,7 +2716,7 @@
 				return Math.max(dHoriz, distCardH, 0.5);
 			}
 			if (layout === 'helix') {
-				var spanY = Math.abs(clamp(wheel3D.layoutHeight, 0.3, 3.5)) + cardH;
+				var spanY = Math.abs(clamp(wheel3D.layoutHeight, 0, 3.5)) + cardH;
 				var distHelix = (spanY / 2) * 1.18 / tanV;
 				return Math.max(R + distCardW, distHelix);
 			}
@@ -2731,9 +2732,19 @@
 			if (mobile) {
 				return;
 			}
-			var fov = clamp(wheel3D.camFov, 5, 150);
-			camera.fov = fov;
-			autoCameraZ = getAutoCameraZ(fov);
+			var baseFov = clamp(wheel3D.camFov, 5, 150);
+			var effectiveFov = baseFov;
+			if (wheel3D.camZ !== null) {
+				// Cadrage de référence (viewport utilisateur 2560x1323, colonne 45 % = 1152x1323) :
+				// on met l'image 3D de référence à l'échelle uniformément sur la largeur du conteneur,
+				// pour conserver exactement la même composition sur tous les écrans bureau.
+				var aspectRatio = camera.aspect / WHEEL_REF_ASPECT;
+				var tanBase = Math.tan((baseFov * Math.PI / 180) / 2);
+				effectiveFov = 2 * Math.atan(tanBase / Math.max(0.05, aspectRatio)) * 180 / Math.PI;
+				effectiveFov = clamp(effectiveFov, 5, 150);
+			}
+			camera.fov = effectiveFov;
+			autoCameraZ = getAutoCameraZ(baseFov);
 			var cz = wheel3D.camZ === null ? autoCameraZ : wheel3D.camZ;
 			camera.position.set(wheel3D.camX, wheel3D.camY, cz);
 			camera.rotation.set(
@@ -2845,27 +2856,26 @@
 		function updateWheel(dt) {
 			var desktop = !mobile;
 			var bestIdx = 0;
-			var dofK = clamp(wheel3D.dof, 0, 100) / 50;
+			var dofK = mobile ? 1 : clamp(wheel3D.dof, 0, 100) / 50;
 			if (mobile) {
-				// Roue horizontale mobile : cartes droites autour d'un axe vertical.
+				// Roue horizontale mobile : cartes droites autour d'un axe vertical (réglages bureau non appliqués).
 				var frontZ = R_horiz * 0.45;
 				var backZ = -R_horiz * 1.55;
 				var range = Math.max(0.001, frontZ - backZ);
 				var bestCardZ = -Infinity;
-				localEuler.set(wheel3D.photoRotX * Math.PI / 180, wheel3D.photoRotY * Math.PI / 180, wheel3D.photoRotZ * Math.PI / 180, 'XYZ');
 				for (var i = 0; i < cards.length; i++) {
 					var card = cards[i];
 					var a = card.base + theta - Math.PI / 2;
 					var z = Math.cos(a) * R_horiz - R_horiz * 0.55;
-					card.mesh.position.set(Math.sin(a) * R_horiz + wheel3D.photoPosX, wheel3D.photoPosY, z + wheel3D.photoPosZ);
-					card.mesh.quaternion.setFromEuler(localEuler);
+					card.mesh.position.set(Math.sin(a) * R_horiz, 0, z);
+					card.mesh.quaternion.set(0, 0, 0, 1);
 					var depth = clamp((frontZ - z) / range, 0, 1);
 					var focus = 1 - depth;
-					card.uniforms.uBlur.value = depth * depth * 0.015 * dofK;
-					card.uniforms.uFog.value = Math.pow(depth, 1.15) * 0.6 * dofK;
+					card.uniforms.uBlur.value = depth * depth * 0.015;
+					card.uniforms.uFog.value = Math.pow(depth, 1.15) * 0.6;
 					card.uniforms.uOpacity.value = clamp(0.26 + focus * 0.74, 0.26, 1);
 					var baseS = 0.88 + focus * 0.12;
-					card.mesh.scale.set(baseS * wheel3D.photoScaleX, baseS * wheel3D.photoScaleY, baseS * wheel3D.photoScaleZ);
+					card.mesh.scale.setScalar(baseS);
 					card.mesh.renderOrder = Math.round((z - backZ) * 100);
 					card.visible = depth < 0.965;
 					if (z > bestCardZ) {
@@ -2896,7 +2906,7 @@
 				var R = clamp(wheel3D.radius, 0.2, 8);
 				var layout = wheel3D.layout || 'ring';
 				var turns = clamp(wheel3D.turns, 0.25, 6);
-				var layoutH = clamp(wheel3D.layoutHeight, 0.1, 5);
+				var layoutH = clamp(wheel3D.layoutHeight, 0, 5);
 				var twistRad = wheel3D.ribbonTwist * Math.PI / 180;
 				var curve = clamp(wheel3D.ribbonCurve, 0, 2);
 				var spacing = cardW * 1.16;
@@ -4361,17 +4371,17 @@
 		var hasWheel = !!doc.querySelector('[data-manifeste-wheel]');
 		var wheelDebugKey = 'fdnpWheel3DDebugV1';
 		var wheelDebugDefaults = {
-			camFov: 32, camX: 0, camY: 0, camZ: null,
-			camRotX: 0, camRotY: 0, camRotZ: 0,
-			objRotX: 0, objRotY: 0, objRotZ: 0,
-			objPosX: 0, objPosY: 0, objPosZ: 0,
+			camFov: 24.5, camX: 2.05, camY: -0.11, camZ: 8.05,
+			camRotX: 16.5, camRotY: 14.5, camRotZ: 0,
+			objRotX: -5, objRotY: 16.5, objRotZ: -65,
+			objPosX: -0.23, objPosY: 1.59, objPosZ: 1.2,
 			objScaleX: 1, objScaleY: 1, objScaleZ: 1,
-			photoPosX: 0, photoPosY: 0, photoPosZ: 0,
-			photoRotX: 0, photoRotY: 0, photoRotZ: 0,
+			photoPosX: 0, photoPosY: 0, photoPosZ: 0.03,
+			photoRotX: 0, photoRotY: 0, photoRotZ: 90,
 			photoScaleX: 1, photoScaleY: 1, photoScaleZ: 1,
-			layout: 'ring', radius: 1.7, dof: 50,
-			ribbonTwist: 60, ribbonCurve: 0.45, turns: 1.5, layoutHeight: 1.4,
-			nameX: 50, nameY: 93
+			layout: 'ring', radius: 2.14, dof: 0,
+			ribbonTwist: -35, ribbonCurve: 0.75, turns: 0.5, layoutHeight: 0,
+			nameX: 77.5, nameY: 38.5
 		};
 		function wheelRound3D(v) {
 			return Math.round((parseFloat(v) || 0) * 1000) / 1000;
@@ -4391,10 +4401,10 @@
 							out.camZ = null;
 						} else {
 							var z = parseFloat(obj.camZ);
-							out.camZ = isFinite(z) ? z : null;
+							out.camZ = isFinite(z) ? z : wheelDebugDefaults.camZ;
 						}
 					} else {
-						out.camZ = null;
+						out.camZ = wheelDebugDefaults.camZ;
 					}
 					return;
 				}
@@ -4441,7 +4451,7 @@
 			{ group: 'layout', key: 'ribbonTwist', label: 'Torsion du ruban', min: -360, max: 360, step: 5, unit: '°' },
 			{ group: 'layout', key: 'ribbonCurve', label: 'Courbure du ruban', min: 0, max: 2, step: 0.05, unit: '' },
 			{ group: 'layout', key: 'turns', label: 'Tours (spirale / hélice)', min: 0.5, max: 4, step: 0.05, unit: '×' },
-			{ group: 'layout', key: 'layoutHeight', label: 'Hauteur (hélice)', min: 0.3, max: 3.5, step: 0.05, unit: '' },
+			{ group: 'layout', key: 'layoutHeight', label: 'Hauteur (hélice)', min: 0, max: 3.5, step: 0.05, unit: '' },
 			{ group: 'name', key: 'nameX', label: 'Position horizontale', min: 0, max: 100, step: 0.5, unit: '%' },
 			{ group: 'name', key: 'nameY', label: 'Position verticale', min: 0, max: 100, step: 0.5, unit: '%' }
 		];
