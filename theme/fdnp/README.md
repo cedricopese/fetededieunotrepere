@@ -1,6 +1,6 @@
 # FDNP — Fête de Dieu Notre Père
 
-Thème WordPress éditorial et documentaire pour le recueil **Fête de Dieu Notre Père** (version 1.6.10).
+Thème WordPress éditorial et documentaire pour le recueil **Fête de Dieu Notre Père** (version 1.6.11).
 
 ## Parti pris
 
@@ -28,7 +28,7 @@ Thème WordPress éditorial et documentaire pour le recueil **Fête de Dieu Notr
 
 ## Installation
 
-1. Téléverser `fdnp-theme-1.6.10.zip` dans **Apparence → Thèmes → Ajouter → Téléverser un thème**, puis activer.
+1. Téléverser `fdnp-theme-1.6.11.zip` dans **Apparence → Thèmes → Ajouter → Téléverser un thème**, puis activer.
 
 ## Personnalisation
 
@@ -55,3 +55,8 @@ Thème WordPress éditorial et documentaire pour le recueil **Fête de Dieu Notr
 - **Flèches < > des sections de lettres** : masquées sur les pages lettres (navigation clavier et glisser conservés).
 
 - Pied de page : mention « Réalisation agence Attractives » ajoutée après le copyright, avec lien vers https://attractives.fr.
+
+## Administration des Personnages (1.6.11)
+
+- **Vue simple d’édition** : l’édition d’un personnage ouvre une page dédiée (identité, nom affiché, groupe, couleur, dates, photo, liste à choix multiples des lettres liées) au lieu de l’éditeur WordPress par défaut. Bouton « Ouvrir dans l’éditeur WordPress » pour rédiger la biographie, avec retour vers la vue simple.
+- **Photo canonique** : la photo du personnage est choisie via la médiathèque (image mise en avant). Elle est utilisée partout sur le site (fiche, galerie, carrousel du Manifeste, cartes liées aux lettres) avec repli sur l’ancienne URL `_fdnp_photo` puis les images du thème. Photo obligatoire dans la vue simple ; colonne « Photo » dans la liste des personnages avec alerte « Photo manquante ».

@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'FDNP_VERSION', '1.6.10' );
+define( 'FDNP_VERSION', '1.6.11' );
 
 require_once get_template_directory() . '/inc/setup.php';
 require_once get_template_directory() . '/inc/features.php';
@@ -17,6 +17,7 @@ require_once get_template_directory() . '/inc/section-colors.php';
 require_once get_template_directory() . '/inc/template-tags.php';
 require_once get_template_directory() . '/inc/personnages-data.php';
 require_once get_template_directory() . '/inc/letter-slider.php';
+require_once get_template_directory() . '/inc/personnage-admin.php';
 
 /**
  * Réglages du thème.

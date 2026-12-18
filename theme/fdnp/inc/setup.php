@@ -377,7 +377,7 @@ function fdnp_personnage_meta_fields() {
 		'_fdnp_place'      => array( 'label' => 'Pays / lieu', 'placeholder' => 'France, Mexique…' ),
 		'_fdnp_group'      => array( 'label' => 'Groupe', 'placeholder' => 'Évêques & responsables' ),
 		'_fdnp_color'      => array( 'label' => 'Couleur de la fiche', 'placeholder' => 'paper, flame, saffron, forest' ),
-		'_fdnp_photo'      => array( 'label' => 'Photo (URL)', 'placeholder' => 'https://…' ),
+		'_fdnp_photo'      => array( 'label' => 'Photo (URL de secours)', 'placeholder' => 'https://…' ),
 		'_fdnp_dates'      => array( 'label' => 'Dates affichées', 'placeholder' => '1919-2008' ),
 	);
 }
@@ -465,6 +465,10 @@ function fdnp_personnage_derive_fields( $entry ) {
  * Boîte à onglets des champs Personnage dans l’administration.
  */
 function fdnp_add_personnage_meta_boxes() {
+	// L’édition structurée se fait dans la vue simple ; l’éditeur WordPress est réservé au contenu.
+	if ( ! empty( $_GET['fdnp_wp_editor'] ) || ( function_exists( 'fdnp_personnage_in_wp_editor' ) && fdnp_personnage_in_wp_editor() ) ) {
+		return;
+	}
 	add_meta_box( 'fdnp-personnage-fields', 'Champs du personnage', 'fdnp_render_personnage_meta_box', 'personnage', 'normal', 'high' );
 	add_meta_box( 'fdnp-personnage-letters', 'Lettres liées', 'fdnp_render_personnage_letters_box', 'personnage', 'side', 'default' );
 }

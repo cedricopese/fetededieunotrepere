@@ -35,12 +35,12 @@ foreach ( $wheel_slugs as $slug ) {
 	}
 	$person = $people_by_slug[ $slug ];
 	$post   = get_page_by_path( $slug, OBJECT, 'personnage' );
-	$photo  = isset( $person['photo'] ) ? $person['photo'] : '';
-	if ( 0 === strpos( $photo, 'theme:' ) ) {
-		$photo = get_template_directory_uri() . '/' . substr( $photo, 6 );
-	}
-	if ( ! $photo && $post && has_post_thumbnail( $post ) ) {
-		$photo = get_the_post_thumbnail_url( $post, 'fdnp-portrait' );
+	$photo  = $post ? fdnp_personnage_photo_url( $post ) : '';
+	if ( ! $photo && isset( $person['photo'] ) ) {
+		$photo = $person['photo'];
+		if ( 0 === strpos( $photo, 'theme:' ) ) {
+			$photo = get_template_directory_uri() . '/' . substr( $photo, 6 );
+		}
 	}
 	$wheel_people[] = array(
 		'name'     => $person['name'],

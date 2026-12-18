@@ -405,13 +405,57 @@ function fdnp_initials( $name ) {
  * @param WP_Post $perso Fiche.
  * @param string  $class Classe supplémentaire.
  */
+/**
+ * Photo canonique d’un Personnage.
+ * Priorité : image mise en avant (emplacement photo de la fiche), puis ancienne
+ * URL _fdnp_photo, puis photo fournie par les données du thème.
+ *
+ * @param int|WP_Post $perso Fiche ou ID.
+ * @param string      $size  Taille d’image demandée.
+ * @return string URL de la photo (vide si aucune photo ou photo retirée).
+ */
+function fdnp_personnage_photo_url( $perso, $size = 'fdnp-portrait' ) {
+	$id = $perso instanceof WP_Post ? (int) $perso->ID : (int) $perso;
+	if ( ! $id ) {
+		return '';
+	}
+	if ( '1' === (string) get_post_meta( $id, '_fdnp_photo_hidden', true ) ) {
+		return '';
+	}
+	if ( has_post_thumbnail( $id ) ) {
+		$thumb = get_the_post_thumbnail_url( $id, $size );
+		if ( $thumb ) {
+			return $thumb;
+		}
+	}
+	$legacy = get_post_meta( $id, '_fdnp_photo', true );
+	if ( $legacy ) {
+		return $legacy;
+	}
+	static $theme_photos = null;
+	if ( null === $theme_photos ) {
+		$theme_photos = array();
+		if ( function_exists( 'fdnp_personnages_data' ) ) {
+			foreach ( fdnp_personnages_data() as $entry ) {
+				if ( empty( $entry['slug'] ) || empty( $entry['photo'] ) ) {
+					continue;
+				}
+				$url = $entry['photo'];
+				if ( 0 === strpos( $url, 'theme:' ) ) {
+					$url = get_template_directory_uri() . '/' . substr( $url, 6 );
+				}
+				$theme_photos[ $entry['slug'] ] = $url;
+			}
+		}
+	}
+	$slug = get_post_field( 'post_name', $id );
+	return ( $slug && isset( $theme_photos[ $slug ] ) ) ? $theme_photos[ $slug ] : '';
+}
+
 function fdnp_personnage_card( $perso, $class = '' ) {
 	$role   = get_post_meta( $perso->ID, '_fdnp_role', true );
 	$dates  = get_post_meta( $perso->ID, '_fdnp_dates', true );
-	$photo  = get_post_meta( $perso->ID, '_fdnp_photo', true );
-	if ( ! $photo && has_post_thumbnail( $perso ) ) {
-		$photo = get_the_post_thumbnail_url( $perso, 'fdnp-portrait' );
-	}
+	$photo  = fdnp_personnage_photo_url( $perso );
 	$color  = get_post_meta( $perso->ID, '_fdnp_color', true );
 	$color  = $color ? $color : 'paper';
 	$ids    = fdnp_personnage_letter_ids( $perso->ID );

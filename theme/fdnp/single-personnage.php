@@ -22,10 +22,7 @@ while ( have_posts() ) :
 	$group    = get_post_meta( $perso_id, '_fdnp_group', true );
 	$color    = get_post_meta( $perso_id, '_fdnp_color', true );
 	$color    = $color ? $color : 'paper';
-	$photo    = get_post_meta( $perso_id, '_fdnp_photo', true );
-	if ( ! $photo && has_post_thumbnail( $perso_id ) ) {
-		$photo = get_the_post_thumbnail_url( $perso_id, 'fdnp-portrait' );
-	}
+	$photo    = fdnp_personnage_photo_url( $perso_id );
 	$letter_ids = fdnp_personnage_letter_ids( $perso_id );
 	$others   = get_posts(
 		array(
